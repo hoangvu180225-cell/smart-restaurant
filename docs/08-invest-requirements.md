@@ -6,11 +6,11 @@
 
 ---
 
-## 1. Phương Pháp Luận INVEST Trong SmartRestaurant 2.0
+## 1. Phương Pháp Luận INVEST Trong SmartRestaurant
 
 Toàn bộ 20 User Stories của hệ thống được tinh lọc và thẩm định theo 6 tiêu chuẩn Agile INVEST:
 
-| Tiêu chí | Ý Nghĩa Trong Dự Án SmartRestaurant 2.0 |
+| Tiêu chí | Ý Nghĩa Trong Dự Án SmartRestaurant |
 | :--- | :--- |
 | **Independent (Độc lập)** | Từng User Story mang lại giá trị độc lập (ví dụ: Chatbot AI tư vấn có thể chạy độc lập với phân hệ Pay-at-table tại bàn). |
 | **Negotiable (Thương lượng được)** | Các tham số thuật toán (thời gian báo trễ 15 phút, tỷ lệ phụ thu VIP 10%, tiền cọc 500k) có thể tinh chỉnh linh hoạt trong cấu hình. |

@@ -8,7 +8,7 @@
 
 ## 1. Định Nghĩa Sẵn Sàng Phát Triển (Definition of Ready - DoR)
 
-Trước khi bắt đầu giai đoạn phát triển mã nguồn production, toàn bộ tài liệu và thiết kế kỹ thuật của SmartRestaurant 2.0 đã thỏa mãn $100\%$ các tiêu chuẩn DoR:
+Trước khi bắt đầu giai đoạn phát triển mã nguồn production, toàn bộ tài liệu và thiết kế kỹ thuật của SmartRestaurant đã thỏa mãn $100\%$ các tiêu chuẩn DoR:
 
 * [x] **Yêu cầu nghiệp vụ & Use Cases:** 21 Ca sử dụng bao phủ trọn vẹn luồng tự động hóa từ AI Chatbot, AI Table Allocation, Scan-to-Order, KDS trạm bếp đến Pay-at-table.
 * [x] **Trực quan hóa giao diện & Luồng UX:** Sơ đồ kiến trúc thông tin phân chia rõ ràng 5 phân hệ (Web 1-page khách, Web App gọi món tại bàn, KDS trạm bếp, Staff Concierge, Manager Console).
@@ -24,7 +24,7 @@ Dự án được phân bổ thành 4 chặng gia tăng nối tiếp nhau, mỗi
 
 ```mermaid
 gantt
-    title Lộ Trình Triển Khai 4 Chặng Của SmartRestaurant 2.0
+    title Lộ Trình Triển Khai 4 Chặng Của SmartRestaurant
     dateFormat  YYYY-MM-DD
     section Chặng 1: Nền Tảng CSDL & Sơ Đồ Bàn 2D
     Khởi tạo CSDL PostgreSQL 16 & Triggers kiểm toán :done, c1_db, 2026-11-01, 3d

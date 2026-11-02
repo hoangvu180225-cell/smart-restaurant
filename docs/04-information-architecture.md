@@ -1,18 +1,18 @@
 # 04 — Kiến Trúc Thông Tin & Giao Diện Người Dùng (Information Architecture & UI)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
 > **Tài liệu:** Bản Đồ Kiến Trúc Thông Tin, Luồng Điều Hướng & Giao Diện 5 Phân Hệ  
 
 ---
 
 ## 1. Bản Đồ Kiến Trúc Thông Tin (Information Architecture Sitemap)
 
-SmartRestaurant 2.0 tổ chức kiến trúc thông tin xoay quanh trải nghiệm tự phục vụ của thực khách, đồng bộ thời gian thực với trạm bếp, nhân viên sàn và bảng điều hành quản lý:
+SmartRestaurant tổ chức kiến trúc thông tin xoay quanh trải nghiệm tự phục vụ của thực khách, đồng bộ thời gian thực với trạm bếp, nhân viên sàn và bảng điều hành quản lý:
 
 ```mermaid
 graph TD
-    Root["Hệ Thống SmartRestaurant 2.0"]
+    Root["Hệ Thống SmartRestaurant"]
 
     subgraph C1["1. Cổng Khách Hàng & AI Chatbot (Web 1-Page)"]
         CP_Hero["Hero Section: Triết lý ẩm thực & Không gian"]

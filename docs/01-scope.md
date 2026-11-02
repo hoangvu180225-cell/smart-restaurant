@@ -1,41 +1,34 @@
 # 01 — Phạm Vi Dự Án & Bối Cảnh Nghiệp Vụ (Project Scope)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
 > **Tài liệu:** Đặc tả Phạm vi Nghiệp vụ & Ranh giới Hệ thống Tự Động Hóa Toàn Diện  
 
 ---
 
-## 1. Bối Cảnh Thực Tế & Nỗi Đau Vận Hành (Problem Statement)
+## 1. Bối Cảnh Thực Tế & 3 Nỗi Đau Vận Hành (Problem Statement)
 
-Tại các nhà hàng ẩm thực đương đại quy mô vừa đến lớn, quy trình phục vụ truyền thống dựa vào nhân sự đang bộc lộ 4 điểm nghẽn nghiêm trọng:
+Tại các nhà hàng ẩm thực đương đại quy mô vừa đến lớn, quy trình phục vụ truyền thống dựa vào nhân sự đang bộc lộ 3 điểm nghẽn nghiêm trọng:
 
-1. **Điểm nghẽn Đặt bàn & Lãng phí Công suất Sàn:**
-   * Khách đặt bàn qua hotline/sổ sách dẫn đến trùng lịch (*double-booking*) vào khung giờ cao điểm (12:00–13:30 và 19:00–21:00).
-   * Tỷ lệ khách bỏ hẹn (*no-show*) lên tới $20\text{--}30\%$ do thiếu cơ chế xác thực đặt cọc tự động đối với đoàn đông và phòng VIP.
-   * Quản lý xếp bàn thủ công mang tính cảm tính, dẫn đến hiện tượng lãng phí diện tích (ví dụ: xếp 2 khách ngồi bàn 6 người, trong khi đoàn 6 khách đến sau lại không có chỗ).
+1. **Đặt bàn thủ công:**  
+   Gây khó khăn và quá tải cho quản lý trong việc theo dõi, sắp xếp lịch đặt và kiểm soát lượng khách, đặc biệt là vào những khung giờ cao điểm đông khách.
 
-2. **Điểm nghẽn Gọi món & Áp lực Bồi bàn Giờ Cao Điểm:**
-   * Nhân viên phục vụ phải di chuyển liên tục giữa bàn ăn và quầy bếp để ghi order giấy, trung bình mất 7–10 phút cho mỗi lượt gọi món.
-   * Sai sót ghi chú khẩu vị quan trọng (`Dị ứng hải sản`, `Không cay`, `Ăn chay`) gây hư hỏng nguyên liệu và giảm mức độ hài lòng của khách.
-   * Khách hàng muốn gọi thêm món hoặc theo dõi tiến độ món ăn phải ngóng chờ nhân viên, gây ức chế trong giờ cao điểm.
+2. **Gọi món chậm trễ và sai lệch:**  
+   Nhân viên phải di chuyển đến từng bàn để tiếp nhận yêu cầu gọi món. Khi nhà hàng đông khách, thời gian chờ tăng và hiệu suất phục vụ giảm.
+   
 
-3. **Điểm nghẽn Hủy món & Nguy cơ Gian lận Tiền mặt:**
-   * Quy trình hủy món phức tạp: khách đổi ý phải gọi bồi bàn $\rightarrow$ bồi bàn chạy vào bếp hỏi $\rightarrow$ chạy ra quầy thu ngân xin quyền hủy.
-   * Khi thanh toán tiền mặt, nhân viên có thể cấu kết tự ý hủy món sau khi khách đã dùng bữa để chiếm đoạt tiền nếu thiếu cơ chế kiểm toán bất biến ở tầng cơ sở dữ liệu.
-
-4. **Điểm nghẽn Thanh toán & Tốc độ Xoay vòng Bàn:**
-   * Sau khi ăn xong, khách phải chờ xin bill $\rightarrow$ thu ngân in pre-bill giấy $\rightarrow$ mang lại bàn kiểm tra $\rightarrow$ mang thẻ/tiền mặt về quầy $\rightarrow$ mang hóa đơn lại bàn. Quy trình mất từ 8–15 phút/bàn, làm giảm mạnh tốc độ quay vòng bàn (*Table Turnover Rate*).
+3. **Quản lý phân tán và thiếu đồng bộ:**  
+   Thiếu dữ liệu thời gian thực về trạng thái bàn. Quản lý ca không nắm bắt được tức thời tình trạng bàn nào đang có khách, bàn nào sắp đến giờ đặt hoặc đang chờ dọn vệ sinh, làm giảm tốc độ xoay vòng lượt khách tiếp theo.
 
 ---
 
-## 2. Giải Pháp Toàn Diện: SmartRestaurant 2.0 (End-to-End Automation)
+## 2. Giải Pháp Toàn Diện: SmartRestaurant (End-to-End Automation)
 
-SmartRestaurant 2.0 là hệ sinh thái tự động hóa vận hành nhà hàng khép kín, ứng dụng AI để tối ưu hóa công suất lấp đầy và trao quyền tự phục vụ (Self-Service) trọn vẹn cho thực khách:
+SmartRestaurant là hệ sinh thái tự động hóa vận hành nhà hàng khép kín, ứng dụng AI để tối ưu hóa công suất lấp đầy và trao quyền tự phục vụ (Self-Service) trọn vẹn cho thực khách:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                   HỆ THỐNG TỰ ĐỘNG HÓA SMARTRESTAURANT 2.0                             │
+│                   HỆ THỐNG TỰ ĐỘNG HÓA SMARTRESTAURANT                                 │
 ├─────────────────────────┬────────────────────────────┬─────────────────────────────────┤
 │  1. CỔNG KHÁCH HÀNG AI  │ 2. QR ORDER & PAY-AT-TABLE │  3. KDS BẾP & STAFF CONCIERGE   │
 │  (Customer Experience)  │    (Dine-in Automation)    │       (Kitchen & Service)       │
@@ -53,7 +46,7 @@ SmartRestaurant 2.0 là hệ sinh thái tự động hóa vận hành nhà hàng
 
 ## 3. Ranh Giới Hệ Thống (System Boundaries)
 
-### 3.1 Các Hạng Mục Nằm Trong Phạm Vi (In-Scope — Phiên Bản 2.0)
+### 3.1 Các Hạng Mục Nằm Trong Phạm Vi (In-Scope)
 * **AI Reservation & Chatbot Assistant:** Khách trò chuyện với AI để được tư vấn thực đơn, chọn khung giờ lý tưởng và đăng ký vị trí ưu tiên mềm (Soft Preference).
 * **AI Table Allocation Engine:** Thuật toán tối ưu hóa phân bổ bàn tự động dựa trên quy mô nhóm khách, tỷ lệ lấp đầy sàn và giảm thiểu khoảng trống công suất; tự động xuất thông báo bàn chính thức kèm mã **Host OTP**.
 * **Scan-to-Order với Host OTP Security:** Khách đến bàn quét mã QR, nhập Host OTP để mở phiên; hỗ trợ nhiều thiết bị cùng bàn tham gia Giỏ hàng chung (Group Cart), duy nhất Host có quyền chốt gửi bếp.

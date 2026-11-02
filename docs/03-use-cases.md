@@ -1,7 +1,7 @@
 # 03 — Đặc Tả Ca Sử Dụng (Use Cases Specification)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
 > **Tài liệu:** Danh Mục 21 Ca Sử Dụng & Sơ Đồ Use Case Toàn Diện  
 
 ---
@@ -59,7 +59,7 @@ flowchart TB
         aiSystem(["Hệ Thống AI / Cron"])
     end
 
-    subgraph system["SmartRestaurant 2.0 — Hệ Thống Tự Động Hóa Vận Hành"]
+    subgraph system["SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành"]
         direction TB
 
         subgraph bookingZone["1. Đặt Bàn & AI Xếp Chỗ"]

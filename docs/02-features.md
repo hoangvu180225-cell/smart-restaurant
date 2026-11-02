@@ -1,18 +1,18 @@
 # 02 — Danh Mục Tính Năng Chi Tiết (Feature Specifications)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
 > **Tài liệu:** Bảng Đặc Tả Chi Tiết 10 Miền Tính Năng Tự Động Hóa  
 
 ---
 
 ## 1. Bản Đồ Miền Tính Năng (Feature Domain Map)
 
-Hệ thống SmartRestaurant 2.0 phân bổ các năng lực vận hành thành 10 miền chức năng tự động hóa khép kín:
+Hệ thống SmartRestaurant phân bổ các năng lực vận hành thành 10 miền chức năng tự động hóa khép kín:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                        SMARTRESTAURANT 2.0 FEATURE DOMAINS                             │
+│                        SMARTRESTAURANT FEATURE DOMAINS                             │
 ├──────────────────────────┬─────────────────────────────┬───────────────────────────────┤
 │ F01: AI Booking Chatbot  │ F02: AI Table Allocator     │ F03: Scan-to-Order & Host OTP │
 ├──────────────────────────┼─────────────────────────────┼───────────────────────────────┤
@@ -51,20 +51,22 @@ Hệ thống SmartRestaurant 2.0 phân bổ các năng lực vận hành thành 
 
 ---
 
-### F03 — Scan-to-Order & Bảo Mật Phiên Bàn Bằng Host OTP
-* **Mã QR động/tĩnh tại từng bàn:** Khách đến bàn dùng camera điện thoại quét mã QR để mở trực tiếp Web App gọi món (không cần cài app).
-* **Cơ chế xác thực Host OTP (Anti-tamper & Anti-spoofing):**
-  * Yêu cầu nhập mã **Host OTP** đã được cấp trên vé đặt bàn.
-  * Ngăn chặn triệt để tình trạng khách bàn bên cạnh quét trộm QR hoặc người ngoài quét mã order phá hoại.
+### F03 — Scan-to-Order & Tiếp Cận Mở Bằng Mã QR (Open Access & Host OTP Gating)
+* **Tiếp cận mở không rào cản (Zero-friction Table Access):**
+  * Bất kỳ ai (chủ bàn, bạn bè đến sớm hoặc đến muộn) dùng điện thoại quét mã QR tại bàn đều có thể **xem đầy đủ Thực đơn (Menu)** và **Danh sách món đang gọi của bàn (Table Order List)** theo thời gian thực mà **KHÔNG CẦN BẤT KỲ MÃ OTP NÀO**.
+  * Thực khách thoải mái theo dõi các món đã gọi, món đang chế biến, số lượng, giá tiền và hình ảnh trực quan.
+* **Cơ chế bảo mật chốt order bằng Host OTP (Order Submission Gated by OTP):**
+  * Mã **Host OTP** chỉ được kích hoạt và yêu cầu bắt buộc khi người dùng bấm **"Xác nhận Chốt Đơn & Gửi Bếp"**.
+  * Ngăn chặn triệt để tình trạng người ngoài quét trộm QR hoặc khách vô tình bấm nhầm làm phát sinh đơn hàng ngoài ý muốn; duy nhất người nắm Host OTP (chủ bàn hoặc người được ủy quyền) mới có quyền duyệt gửi món xuống bếp.
 * **Walk-in Instant Check-in (Khách vãng lai):**
-  * Khách vào bàn trống 🟢 `AVAILABLE` quét QR $\rightarrow$ Hệ thống kiểm tra nếu bàn không vướng lịch hẹn trong 90 phút tới $\rightarrow$ Khách nhập SĐT, hệ thống kích hoạt phiên tại chỗ và sinh OTP tức thì.
+  * Khách vào bàn trống 🟢 `AVAILABLE` quét QR $\rightarrow$ Xem ngay menu và danh sách món. Khi bấm chốt gửi bếp lần đầu tiên: hệ thống kiểm tra nếu bàn không vướng lịch hẹn trong 90 phút tới $\rightarrow$ Khách nhập SĐT, hệ thống kích hoạt phiên tại chỗ và cấp mã OTP phiên để chốt gửi bếp.
 
 ---
 
 ### F04 — Giỏ Hàng Nhóm Thời Gian Thực & Quản Lý Vòng Đời Món Ăn
-* **Collaborative Group Cart (Giỏ hàng nhóm):**
-  * Tất cả thành viên tại bàn sau khi nhập đúng OTP đều có thể xem thực đơn và thêm món vào giỏ hàng chung trên thiết bị cá nhân (đồng bộ qua WebSocket).
-  * **Quyền Host Duyệt:** Chỉ người đặt bàn (Host) mới có nút bấm gửi toàn bộ giỏ hàng xuống bếp để kiểm soát ngân sách.
+* **Collaborative Group Cart & Live Order List (Giỏ hàng nhóm & Theo dõi đơn):**
+  * Tất cả thành viên tại bàn sau khi quét QR đều được đồng bộ thời gian thực: vừa xem **Danh sách món đã gọi của bàn (Order List)**, vừa có thể tự do thêm món nháp vào **Giỏ hàng nhóm (Group Cart)** chung qua WebSocket trên thiết bị cá nhân.
+  * **Chốt đơn bằng Host OTP:** Các thành viên cùng bàn thoải mái chọn món, nhưng thao tác chốt đơn cuối cùng gửi xuống trạm bếp bắt buộc phải xác thực bằng mã Host OTP (hoặc do Chủ bàn duyệt).
 * **Hiển thị trực quan vòng đời món ăn 4 bước:**
   * 🟡 `PENDING` (Đang chờ bếp nhận): Khách hàng có nút **"Hủy món"** trực tiếp. Bấm hủy lập tức loại món khỏi hóa đơn và ghi log.
   * 🔵 `COOKING` (Bếp đang nấu): Hệ thống **khóa nút tự hủy**, thay thế bằng nút **"Gọi nhân viên hỗ trợ"**.
