@@ -1,78 +1,76 @@
 # 08 — Đặc Tả Yêu Cầu Theo Tiêu Chuẩn INVEST (INVEST User Stories)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
-> **Tài liệu:** Danh Mục 20 User Stories & Đánh Giá Tiêu Chuẩn Agile INVEST  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
+> **Tài liệu:** Danh Mục 21 User Stories Chuẩn Hóa & Thẩm Định Tiêu Chuẩn Agile INVEST  
 
 ---
 
 ## 1. Phương Pháp Luận INVEST Trong SmartRestaurant
 
-Toàn bộ 20 User Stories của hệ thống được tinh lọc và thẩm định theo 6 tiêu chuẩn Agile INVEST:
+Trong phương pháp phát triển phần mềm Agile/Scrum của SmartRestaurant, toàn bộ **21 User Stories** (được ánh xạ tương ứng 1-1 với 21 Ca sử dụng) được kiểm duyệt nghiêm ngặt qua bộ 6 tiêu chí **INVEST** trước khi đưa vào Sprint Backlog:
 
-| Tiêu chí | Ý Nghĩa Trong Dự Án SmartRestaurant |
+| Tiêu Chí INVEST | Ý Nghĩa Trong Dự Án SmartRestaurant |
 | :--- | :--- |
-| **Independent (Độc lập)** | Từng User Story mang lại giá trị độc lập (ví dụ: Chatbot AI tư vấn có thể chạy độc lập với phân hệ Pay-at-table tại bàn). |
-| **Negotiable (Thương lượng được)** | Các tham số thuật toán (thời gian báo trễ 15 phút, tỷ lệ phụ thu VIP 10%, tiền cọc 500k) có thể tinh chỉnh linh hoạt trong cấu hình. |
-| **Valuable (Có giá trị)** | Mang lại giá trị vận hành trực tiếp: giảm 90% no-show, cắt giảm 70% thời gian chờ gọi món, chống 100% thất thoát hủy món ngầm. |
-| **Estimable (Ước lượng được)** | Mỗi Story đều có định nghĩa kỹ thuật rõ ràng: OpenAPI endpoints, PostgreSQL Tables/Triggers, và Component giao diện. |
-| **Small (Đủ nhỏ)** | Mỗi Story gói gọn trong phạm vi phát triển từ 1 đến 3 ngày làm việc của lập trình viên. |
-| **Testable (Kiểm thử được)** | Đầy đủ kịch bản nghiệm thu Given-When-Then (Gherkin BDD) tương ứng trong tài liệu `06-acceptance-criteria.md`. |
+| **Independent (Độc lập)** | Mỗi User Story đại diện cho một tính năng/giá trị độc lập, hạn chế tối đa phụ thuộc chéo (ví dụ: Chatbot AI tư vấn có thể phát triển và kiểm thử độc lập với phân hệ Pay-at-table tại bàn). |
+| **Negotiable (Thương lượng được)** | Giao diện và giải pháp kỹ thuật có thể tinh chỉnh linh hoạt miễn là bảo toàn mục tiêu nghiệp vụ cốt lõi và các quy tắc phân quyền (ví dụ: cấu hình thời gian ân hạn no-show 15-20 phút, tiền cọc 500k). |
+| **Valuable (Có giá trị)** | Mang lại giá trị hữu hình cho khách hàng hoặc tối ưu chi phí vận hành cho nhà hàng: cắt giảm 90% rủi ro no-show, giảm 70% thời gian chờ gọi món, chống 100% thất thoát hủy món ngầm. |
+| **Estimable (Ước lượng được)** | Mọi Story đều xác định rõ ràng tác nhân (Role), dữ liệu đầu vào/ra, API endpoints, cấu trúc bảng PostgreSQL và rủi ro ngoại lệ, giúp đội ngũ kỹ thuật ước tính chính xác khối lượng công việc. |
+| **Small (Đủ nhỏ)** | Mỗi Story bao hàm một năng lực chức năng độc lập, có thể chia nhỏ thành các tác vụ phát triển API, logic dịch vụ, CSDL, giao diện UI và kịch bản test trong chu kỳ 1–3 ngày làm việc. |
+| **Testable (Kiểm thử được)** | Mọi Story đều đi kèm tiêu chí nghiệm thu rõ ràng (BDD Given-When-Then trong tài liệu `06-acceptance-criteria.md`), có thể tự động hóa kiểm thử từ backend đến UI. |
 
 ---
 
-## 2. Danh Mục 20 User Stories Chi Tiết
+## 2. Bảng Danh Mục 21 User Stories (Ánh Xạ 1-1 với 21 Use Cases)
 
-```text
-US01–US02: Quản lý Phiên & Xác thực RBAC (Nhân viên, Khách hội viên, JWT)
-US03–US05: AI Booking Chatbot, Đặt bàn ưu tiên mềm & Cọc tự động VietQR
-US06–US07: AI Table Allocation Engine & Tự động phạt cọc / Nhả bàn khi No-Show
-US08–US10: Quét QR tại bàn, Xác thực Host OTP & Khách vãng lai Check-in tức thì
-US11–US12: Giỏ hàng nhóm thời gian thực (Group Cart) & Host duyệt gửi bếp
-US13–US14: KDS Màn hình Bếp 1-chạm & Cập nhật vòng đời món (COOKING / READY)
-US15–US16: Khách tự hủy món PENDING & Chuông gọi phục vụ thông minh (Hỗ trợ COOKING)
-US17–US18: Pay-at-Table tự thanh toán tại bàn (Khấu trừ 100% cọc) & Dọn dẹp bàn DIRTY
-US19–US20: Executive Dashboard KPI Tự Động Hóa & Nhật ký kiểm toán bất biến (PostgreSQL Trigger)
-```
+| Mã US | Tác Nhân (Role) | Câu Chuyện Người Dùng (User Story Format) | Ánh Xạ UC | Miền Chức Năng |
+| :--- | :--- | :--- | :---: | :--- |
+| **US01** | Khách hàng | Là thực khách, tôi muốn trò chuyện với Chatbot AI để nhận gợi ý món ăn, không gian và khung giờ vắng phù hợp. | **UC01** | Đặt bàn & AI |
+| **US02** | Khách hàng | Là khách hàng, tôi muốn đăng ký đặt bàn và chọn vị trí ưu tiên mềm để AI sắp xếp theo sở thích của tôi. | **UC02** | Đặt bàn & AI |
+| **US03** | Khách đoàn/VIP | Là khách đi đoàn đông ($\ge 6$) hoặc phòng VIP, tôi muốn thanh toán cọc VietQR tự động để giữ chỗ chắc chắn. | **UC03** | Đặt bàn & AI |
+| **US04** | Hệ thống AI | Là hệ thống AI, tôi muốn tự động phân bổ bàn trước 60 phút và gửi SMS Host OTP để tối đa hóa công suất sàn. | **UC04** | Bộ não AI |
+| **US05** | Thực khách | Là khách tại bàn (hoặc người đến trước), tôi muốn quét QR để xem ngay Menu và Order List mà không bị chặn bởi mật khẩu. | **UC05** | Gọi món tự phục vụ |
+| **US06** | Khách vãng lai | Là khách vãng lai, tôi muốn quét QR bàn trống để hệ thống kiểm tra lịch và kích hoạt phiên ăn tức thì. | **UC06** | Gọi món tự phục vụ |
+| **US07** | Khách cùng bàn | Là thành viên cùng bàn, tôi muốn tham gia Giỏ hàng nhóm thời gian thực để cùng bạn bè chọn món trên điện thoại riêng. | **UC07** | Gọi món tự phục vụ |
+| **US08** | Chủ bàn (Host) | Là chủ bàn, tôi muốn nhập mã Host OTP để chốt đơn gửi bếp, tránh người ngoài quét trộm QR phá hoại làm phát sinh bill. | **UC08** | Gọi món tự phục vụ |
+| **US09** | Đầu bếp | Là đầu bếp, tôi muốn nhận order theo trạm trên màn hình KDS và chạm 1-chạm để chuyển trạng thái COOKING và READY. | **UC09** | Màn hình Bếp (KDS) |
+| **US10** | Khách hàng | Là khách hàng, tôi muốn tự do bấm hủy món đang ở trạng thái PENDING để đổi món khác mà không cần gọi bồi bàn. | **UC10** | Gọi món tự phục vụ |
+| **US11** | Khách hàng | Là khách hàng, tôi muốn gọi nhân viên hỗ trợ khi muốn hủy món đang COOKING để kiểm tra với bếp trước khi hủy. | **UC11** | Hỗ trợ & Ngoại lệ |
+| **US12** | Khách hàng | Là khách hàng, tôi muốn bấm chuông gọi phục vụ thông minh để yêu cầu đá, khăn lạnh, gia vị trực tiếp từ điện thoại. | **UC12** | Hỗ trợ & Ngoại lệ |
+| **US13** | Khách hàng | Là khách hàng, tôi muốn tự thanh toán tại bàn (Pay-at-table) được khấu trừ 100% tiền cọc và quét VietQR động. | **UC13** | Hóa đơn & Thu ngân |
+| **US14** | Nhân viên sàn | Là nhân viên phục vụ, tôi muốn nhận danh sách bàn DIRTY và bấm nút xác nhận dọn xong để đưa bàn về AVAILABLE. | **UC14** | Sơ đồ sàn 2D |
+| **US15** | Hệ thống Cron | Là hệ thống tự động, tôi muốn tự động phạt 100% cọc và nhả bàn khi khách trễ hẹn quá 20 phút (No-Show). | **UC15** | Bộ não AI / Cron |
+| **US16** | Quản lý / Phục vụ | Là nhân viên, tôi muốn quan sát sơ đồ mặt bằng 2D thời gian thực với 4 màu trạng thái để nắm bắt nhịp độ phục vụ. | **UC16** | Sơ đồ sàn 2D |
+| **US17** | Đầu bếp / Quản lý | Là đầu bếp/quản lý, tôi muốn chạm 1 nút để báo hết món tức thì trên toàn bộ Web App của khách khi thiếu nguyên liệu. | **UC17** | Quản lý Menu |
+| **US18** | Quản lý nhà hàng | Là quản lý, tôi muốn xem Dashboard KPI doanh thu và đo lường tỷ lệ tự phục vụ (Self-service rate) của khách hàng. | **UC18** | Báo cáo & Điều hành |
+| **US19** | Hệ thống CSDL | Là hệ thống, tôi muốn PostgreSQL Trigger tự động ghi nhật ký bất biến khi phát sinh hành vi nhạy cảm (hủy món, hoàn tiền). | **UC19** | Kiểm toán Tự động |
+| **US20** | Quản lý / Auditor | Là quản lý, tôi muốn tra cứu nhật ký kiểm toán bất biến để rà soát các hành vi hủy món và ngăn chặn gian lận nội bộ. | **UC20** | Giám sát An toàn |
+| **US21** | Quản trị viên | Là Admin, tôi muốn quản trị tài khoản người dùng, phân quyền RBAC và cấu hình các tham số ngưỡng cọc / thuật toán AI. | **UC21** | Quản trị Hệ thống |
 
 ---
 
-### Chi Tiết Từng User Story
+## 3. Ma Trận Đánh Giá Tiêu Chuẩn INVEST Cho 21 User Stories
 
-#### Nhóm 1: Xác thực & Phân quyền RBAC (US01 – US02)
-* **US01:** Là nhân viên nhà hàng (Admin, Manager, Staff, Chef), tôi muốn đăng nhập bằng tài khoản và mã PIN để được cấp JWT Token với quyền hạn RBAC tương ứng.
-* **US02:** Là người dùng hệ thống, tôi muốn đăng xuất an toàn để xóa phiên làm việc và bảo vệ thông tin trên thiết bị.
-
-#### Nhóm 2: Cổng Khách Hàng AI & Đặt Bàn Thông Minh (US03 – US05)
-* **US03:** Là thực khách, tôi muốn trò chuyện với Chatbot AI trên web để nhận gợi ý món ăn, không gian phòng và khung giờ ít đông đúc nhất.
-* **US04:** Là khách hàng, tôi muốn đăng ký đặt bàn và chọn "Vị trí ưu tiên mềm" (Soft Preference) để AI ưu tiên sắp xếp bàn theo sở thích của tôi.
-* **US05:** Là khách đặt cho đoàn đông ($\ge 6$ người) hoặc phòng VIP, tôi muốn hệ thống tự động sinh mã VietQR cọc $500.000\text{ ₫}$ để tôi giữ chỗ chắc chắn.
-
-#### Nhóm 3: Bộ Não AI Xếp Bàn & Xử Lý No-Show (US06 – US07)
-* **US06:** Là hệ thống AI, tôi muốn phân bổ bàn tự động trước giờ hẹn 60 phút nhằm tối đa hóa tỷ lệ lấp đầy sàn, ghép bàn cho đoàn đông và tự động gửi mã bàn kèm **Host OTP** cho khách qua SMS.
-* **US07:** Là hệ thống tự động, tôi muốn tự động hủy đơn, phạt 100% tiền cọc và nhả bàn về `AVAILABLE` khi khách trễ hẹn quá 20 phút mà không quét QR check-in.
-
-#### Nhóm 4: Check-in Bàn & Xác Thực Host OTP (US08 – US10)
-* **US08:** Là chủ bàn (Host), tôi muốn quét mã QR trên bàn và nhập mã Host OTP để mở phiên `table_sessions` và bảo vệ bàn khỏi người ngoài quét trộm order bậy.
-* **US09:** Là khách vãng lai, tôi muốn quét QR tại bàn trống 🟢 `AVAILABLE` để hệ thống tự kiểm tra lịch hẹn, mở phiên ăn tức thì và cấp OTP tại chỗ mà không cần lễ tân xếp thủ công.
-* **US10:** Là quản lý, tôi muốn quan sát sơ đồ bàn 2D chuyển màu tức thì theo thời gian thực (`AVAILABLE` $\rightarrow$ `RESERVED` $\rightarrow$ `OCCUPIED` $\rightarrow$ `DIRTY`).
-
-#### Nhóm 5: Giỏ Hàng Nhóm & Gửi Bếp (US11 – US12)
-* **US11:** Là thành viên cùng bàn, tôi muốn nhập OTP để cùng bạn bè lướt menu và bỏ món vào Giỏ Hàng Chung thời gian thực trên điện thoại của mình.
-* **US12:** Là chủ bàn (Host), tôi muốn duyệt lại tổng tiền giỏ hàng chung và bấm nút gửi toàn bộ món ăn xuống bếp để kiểm soát ngân sách bữa ăn.
-
-#### Nhóm 6: Màn Hình Bếp KDS & Vòng Đời Món Ăn (US13 – US14)
-* **US13:** Là đầu bếp, tôi muốn nhận order tự động phân theo trạm (Bếp Nóng, Bếp Nguội, Bar) trên màn hình KDS và chạm 1-chạm để chuyển trạng thái `COOKING`.
-* **US14:** Là đầu bếp, tôi muốn chạm lần 2 để báo món đã hoàn thành `READY` để nhân viên phục vụ bưng ra bàn cho khách.
-
-#### Nhóm 7: Hủy Món Phân Tầng & Chuông Gọi Phục Vụ Thông Minh (US15 – US16)
-* **US15:** Là khách hàng, tôi muốn tự do bấm nút hủy món đang ở trạng thái `PENDING` (chưa nấu) để đổi món khác mà không cần gọi bồi bàn.
-* **US16:** Là khách hàng, tôi muốn bấm chuông gọi phục vụ thông minh trên web để nhờ nhân viên hỗ trợ can thiệp khi muốn hủy món đang `COOKING` hoặc xin thêm đá/khăn lạnh.
-
-#### Nhóm 8: Pay-at-Table & Xoay Vòng Bàn (US17 – US18)
-* **US17:** Là khách hàng, tôi muốn tự xem bảng kê Pre-bill điện tử tại bàn (tự động cấn trừ 100% cọc) và quét mã VietQR thanh toán mà không cần chờ nhân viên mang bill.
-* **US18:** Là nhân viên phục vụ, tôi muốn nhận danh sách các bàn ⚫ `DIRTY` sau khi khách tự thanh toán và chạm nút "Đã dọn xong" để đưa bàn về 🟢 `AVAILABLE` cho lượt khách tiếp theo.
-
-#### Nhóm 9: Dashboard Điều Hành & Kiểm Toán Bất Biến (US19 – US20)
-* **US19:** Là quản lý nhà hàng, tôi muốn theo dõi Dashboard ca trực hiển thị doanh thu, tỷ lệ khách tự phục vụ (Self-service rate) và thời gian ra món trung bình của bếp.
-* **US20:** Là quản lý hoặc kiểm toán viên, tôi muốn tra cứu nhật ký kiểm toán bất biến do PostgreSQL Trigger tự động lưu vết để phát hiện các hành vi hủy món hoặc gian lận bất thường.
+| Mã US | Independent | Negotiable | Valuable | Estimable | Small | Testable | Trạng Thái Đạt Chuẩn |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **US01** | ✅ Độc lập giao diện chat | ✅ Gợi ý món/bàn linh hoạt | ✅ Tăng tỷ lệ chuyển đổi | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-01 BDD | **Ready for Dev** |
+| **US02** | ✅ Phụ thuộc US01 tùy chọn | ✅ Trọng số ưu tiên mềm | ✅ Khách hài lòng vị trí | ✅ 3 story points | ✅ 2 ngày | ✅ AC-01 BDD | **Ready for Dev** |
+| **US03** | ✅ Độc lập cổng VietQR | ✅ Ngưỡng cọc tùy chỉnh | ✅ Giảm triệt để No-Show | ✅ 3 story points | ✅ 2-3 ngày | ✅ AC-02 BDD | **Ready for Dev** |
+| **US04** | ✅ Độc lập worker nền | ✅ Thuật toán chấm điểm | ✅ Tối đa 100% công suất | ✅ 5 story points | ✅ 3 ngày | ✅ AC-02 BDD | **Ready for Dev** |
+| **US05** | ✅ Độc lập xem menu mở | ✅ Layout thẻ món/danh sách | ✅ Không rào cản truy cập | ✅ 2 story points | ✅ 1 ngày | ✅ AC-03 BDD | **Ready for Dev** |
+| **US06** | ✅ Độc lập luồng vãng lai | ✅ Ngưỡng trống 90 phút | ✅ Khách vào ăn ngay | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-03 BDD | **Ready for Dev** |
+| **US07** | ✅ Độc lập WebSocket cart | ✅ Cơ chế conflict handling | ✅ Gọi món nhóm tiện lợi | ✅ 3 story points | ✅ 2 ngày | ✅ AC-04 BDD | **Ready for Dev** |
+| **US08** | ✅ Độc lập bảo mật OTP | ✅ Số lần nhập sai cho phép | ✅ Chống phá hoại giỏ hàng | ✅ 2 story points | ✅ 1 ngày | ✅ AC-04 BDD | **Ready for Dev** |
+| **US09** | ✅ Độc lập trạm KDS | ✅ Giao diện 1 chạm/quẹt | ✅ Rõ ràng nhịp độ bếp | ✅ 3 story points | ✅ 2 ngày | ✅ AC-05 BDD | **Ready for Dev** |
+| **US10** | ✅ Độc lập món PENDING | ✅ Thời gian cho phép hủy | ✅ Khách tự chủ thay đổi | ✅ 2 story points | ✅ 1 ngày | ✅ AC-05 BDD | **Ready for Dev** |
+| **US11** | ✅ Độc lập phân hệ Staff | ✅ Lý do hủy bắt buộc | ✅ Chống bếp nấu lãng phí | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-06 BDD | **Ready for Dev** |
+| **US12** | ✅ Độc lập gọi phục vụ | ✅ Danh mục loại chuông | ✅ Phản hồi yêu cầu tức thì | ✅ 2 story points | ✅ 1 ngày | ✅ AC-06 BDD | **Ready for Dev** |
+| **US13** | ✅ Độc lập Pay-at-table | ✅ Phương thức thanh toán | ✅ Khách không đợi thu ngân | ✅ 3 story points | ✅ 2 ngày | ✅ AC-07 BDD | **Ready for Dev** |
+| **US14** | ✅ Độc lập trạng thái DIRTY | ✅ Quy trình dọn dẹp | ✅ Bàn sẵn sàng đón khách | ✅ 2 story points | ✅ 1 ngày | ✅ AC-07 BDD | **Ready for Dev** |
+| **US15** | ✅ Độc lập cron xử lý | ✅ Ngưỡng trễ 15-20 phút | ✅ Giải phóng bàn trống ngay | ✅ 2 story points | ✅ 1 ngày | ✅ AC-08 BDD | **Ready for Dev** |
+| **US16** | ✅ Độc lập sơ đồ 2D | ✅ Màu sắc trạng thái bàn | ✅ Quản lý trực quan toàn sàn | ✅ 3 story points | ✅ 2 ngày | ✅ AC-08 BDD | **Ready for Dev** |
+| **US17** | ✅ Độc lập quản lý menu | ✅ Phân loại món hết hàng | ✅ Đồng bộ khách & bếp tức thì | ✅ 1 story points | ✅ 1 ngày | ✅ AC-05 BDD | **Ready for Dev** |
+| **US18** | ✅ Độc lập phân hệ báo cáo | ✅ Bộ chỉ số hiển thị | ✅ Ra quyết định kinh doanh | ✅ 3 story points | ✅ 2-3 ngày | ✅ AC-08 BDD | **Ready for Dev** |
+| **US19** | ✅ Độc lập Trigger DB | ✅ Cấu trúc JSONB snapshot | ✅ Bất biến, chống can thiệp | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-09 BDD | **Ready for Dev** |
+| **US20** | ✅ Độc lập màn hình Audit | ✅ Bộ lọc theo thời gian/user| ✅ Phát hiện gian lận nội bộ | ✅ 3 story points | ✅ 2 ngày | ✅ AC-09 BDD | **Ready for Dev** |
+| **US21** | ✅ Độc lập quản trị Admin | ✅ Phân vai trò RBAC | ✅ Bảo mật toàn hệ thống | ✅ 3 story points | ✅ 2 ngày | ✅ AC-09 BDD | **Ready for Dev** |

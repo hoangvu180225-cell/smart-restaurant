@@ -23,128 +23,56 @@ Tập yêu cầu định nghĩa các mục tiêu SmartRestaurant cần đạt đ
 
 ---
 
-### 1.3 Danh Mục Ca Sử Dụng (Use Case Catalog)
+### 1.3 INVEST requirements
 
-Phạm vi hệ thống được cụ thể hóa thành 21 ca sử dụng bao phủ trọn vẹn quy trình vận hành tự động hóa:
+The V1 backlog includes 21 user stories mapped 1-to-1 to 21 use cases. These stories cover AI booking chatbot, table reservations with soft preferences, dynamic VietQR deposits, AI table allocation, open QR menu & order list access, walk-in check-in, collaborative group cart, Host OTP order submission, kitchen display system (KDS), dish cancellation, smart service bell, pay-at-table with 100% deposit deduction, table cleaning, auto-release on no-show, 2D floor map, menu management, executive dashboard, immutable audit logs, audit investigation, and user administration. Before a user story is ready for development, it is checked using the INVEST criteria.
 
-| Mã UC | Tên Ca Sử Dụng | Miền Chức Năng | Tác Nhân Chính | Quy Tắc Vận Hành Trọng Yếu |
-| :--- | :--- | :--- | :--- | :--- |
-| **UC01** | Trò chuyện với Chatbot AI tư vấn | Đặt bàn & AI | Khách hàng | AI phân tích khẩu vị, gợi ý set menu, không gian phòng và khung giờ vắng. |
-| **UC02** | Đặt bàn & Vị trí ưu tiên mềm | Đặt bàn & AI | Khách hàng | Khách đăng ký vị trí mong muốn; AI có quyền tối ưu hóa để tối đa hóa công suất. |
-| **UC03** | Thanh toán cọc tự động qua VietQR | Đặt bàn & AI | Khách hàng | Đoàn $\ge 6$ người hoặc phòng VIP cọc 500k; tự động hủy nếu quá 30 phút không cọc. |
-| **UC04** | AI Tối ưu hóa & Phân bổ bàn tự động | Bộ não AI | AI Allocation Engine | Tự động gán mã bàn tối ưu trước 60 phút và gửi SMS thông báo kèm **Host OTP**. |
-| **UC05** | Quét QR xem Menu & Order List mở | Gọi món tự phục vụ | Khách hàng (Mọi người) | Bất kỳ ai quét QR đều xem ngay Menu và Order List của bàn mà không cần mật khẩu hay OTP. |
-| **UC06** | Check-in tự động cho khách vãng lai | Gọi món tự phục vụ | Khách vãng lai | Quét QR bàn trống `AVAILABLE` (trống $\ge 90$p), tự kích hoạt phiên ăn tức thì. |
-| **UC07** | Tham gia Giỏ hàng nhóm thời gian thực | Gọi món tự phục vụ | Khách cùng bàn | Nhiều thiết bị cùng thêm món vào giỏ hàng chung qua WebSocket mà không bị chặn. |
-| **UC08** | Host chốt đơn bằng OTP & Bắn gửi bếp | Gọi món tự phục vụ | Chủ bàn (Host) | Duy nhất người nhập đúng **Host OTP** (hoặc Chủ bàn) mới có quyền chốt duyệt gửi đơn xuống bếp. |
-| **UC09** | KDS Bếp cập nhật trạng thái món | Màn hình Bếp (KDS) | Đầu bếp (Chef) | Chạm 1: `COOKING` (khóa tự hủy của khách); Chạm 2: `READY` (báo bồi bàn ra món). |
-| **UC10** | Khách tự hủy món đang chờ (PENDING) | Gọi món tự phục vụ | Khách hàng | Món chưa nấu (`PENDING`) khách được tự hủy ngay; Trigger CSDL ghi log kiểm toán. |
-| **UC11** | Yêu cầu nhân viên hủy món đang nấu | Hỗ trợ & Ngoại lệ | Khách hàng, Bồi bàn | Món đã sang `COOKING`, khách phải gọi nhân viên xác nhận với bếp để hủy. |
-| **UC12** | Bấm chuông gọi phục vụ thông minh | Hỗ trợ & Ngoại lệ | Khách hàng | Chuông gọi phân loại (đổi món, thêm đá/khăn, dọn bàn); Staff App rung chuông tức thì. |
-| **UC13** | Tự thanh toán tại bàn (Pay-at-Table) | Hóa đơn & Thu ngân | Khách hàng (Host) | Bảng kê điện tử cấn trừ 100% cọc, thanh toán qua VietQR động, nhận e-receipt. |
-| **UC14** | Tự động chuyển bàn ⚫ DIRTY & Dọn dẹp | Sơ đồ sàn 2D | Hệ thống, Nhân viên | Thanh toán xong bàn chuyển ⚫ `DIRTY`; Nhân viên dọn xong bấm chuyển về 🟢 `AVAILABLE`. |
-| **UC15** | Tự động phạt cọc & Nhả bàn khi No-Show | Bộ não AI / Cron | Auto-Release Worker | Quá giờ hẹn 20 phút không check-in $\rightarrow$ Tự phạt 100% cọc, nhả bàn về 🟢 `AVAILABLE`. |
-| **UC16** | Giám sát Sơ đồ bàn 2D thời gian thực | Sơ đồ sàn 2D | Quản lý, Nhân viên | Giám sát 4 màu trạng thái và số tiền tạm tính cập nhật theo thời gian thực. |
-| **UC17** | Quản lý Thực đơn & Bật/Tắt hết hàng | Quản lý Menu | Đầu bếp, Quản lý | Chạm 1 nút tắt món hết nguyên liệu tức thì trên toàn bộ Web App của khách. |
-| **UC18** | Xem Dashboard KPI & Tự Động Hóa | Báo cáo & Điều hành | Quản lý, Admin | Thống kê doanh thu, tỷ lệ tự phục vụ (Self-service rate) và thời gian ra món của bếp. |
-| **UC19** | Tự động ghi nhật ký kiểm toán bất biến | Kiểm toán Tự động | Database Trigger | Trigger PostgreSQL tự động lưu vết mọi hành vi hủy món, hoàn tiền, gọi phục vụ. |
-| **UC20** | Tra cứu & Đối soát vết kiểm toán | Giám sát An toàn | Quản lý, Admin | Bộ lọc tra cứu vết gian lận với dữ liệu JSONB trước/sau và lý do thao tác. |
-| **UC21** | Quản trị Người dùng & Cấu hình AI | Quản trị Hệ thống | Quản trị viên (Admin) | Quản lý tài khoản RBAC, điều chỉnh ngưỡng cọc và tham số thuật toán AI. |
+#### Danh Mục 21 User Stories (V1 Backlog):
+
+| Mã US | Tác Nhân (Role) | Câu Chuyện Người Dùng (User Story Format: As a... I want... So that...) | Ánh Xạ UC |
+| :--- | :--- | :--- | :---: |
+| **US01** | Thực khách | Là thực khách, tôi muốn trò chuyện với Chatbot AI để nhận gợi ý món ăn, không gian và khung giờ vắng phù hợp. | UC01 |
+| **US02** | Thực khách | Là khách hàng, tôi muốn đăng ký đặt bàn và chọn vị trí ưu tiên mềm để AI sắp xếp theo sở thích của tôi. | UC02 |
+| **US03** | Khách đoàn/VIP | Là khách đi đoàn đông ($\ge 6$) hoặc phòng VIP, tôi muốn thanh toán cọc VietQR tự động để giữ chỗ chắc chắn. | UC03 |
+| **US04** | Hệ thống AI | Là hệ thống AI, tôi muốn tự động phân bổ bàn trước 60 phút và gửi SMS Host OTP để tối đa hóa công suất sàn. | UC04 |
+| **US05** | Thực khách | Là khách tại bàn (hoặc người đến trước), tôi muốn quét QR để xem ngay Menu và Order List mà không bị chặn bởi mật khẩu. | UC05 |
+| **US06** | Khách vãng lai | Là khách vãng lai, tôi muốn quét QR bàn trống để hệ thống kiểm tra lịch và kích hoạt phiên ăn tức thì. | UC06 |
+| **US07** | Khách cùng bàn | Là thành viên cùng bàn, tôi muốn tham gia Giỏ hàng nhóm thời gian thực để cùng bạn bè chọn món trên điện thoại riêng. | UC07 |
+| **US08** | Chủ bàn (Host) | Là chủ bàn, tôi muốn nhập mã Host OTP để chốt đơn gửi bếp, tránh người ngoài quét trộm QR phá hoại làm phát sinh bill. | UC08 |
+| **US09** | Đầu bếp | Là đầu bếp, tôi muốn nhận order theo trạm trên màn hình KDS và chạm 1-chạm để chuyển trạng thái COOKING và READY. | UC09 |
+| **US10** | Khách hàng | Là khách hàng, tôi muốn tự do bấm hủy món đang ở trạng thái PENDING để đổi món khác mà không cần gọi bồi bàn. | UC10 |
+| **US11** | Khách hàng | Là khách hàng, tôi muốn gọi nhân viên hỗ trợ khi muốn hủy món đang COOKING để kiểm tra với bếp trước khi hủy. | UC11 |
+| **US12** | Khách hàng | Là khách hàng, tôi muốn bấm chuông gọi phục vụ thông minh để yêu cầu đá, khăn lạnh, gia vị trực tiếp từ điện thoại. | UC12 |
+| **US13** | Khách hàng | Là khách hàng, tôi muốn tự thanh toán tại bàn (Pay-at-table) được khấu trừ 100% tiền cọc và quét VietQR động. | UC13 |
+| **US14** | Nhân viên sàn | Là nhân viên phục vụ, tôi muốn nhận danh sách bàn DIRTY và bấm nút xác nhận dọn xong để đưa bàn về AVAILABLE. | UC14 |
+| **US15** | Hệ thống Cron | Là hệ thống tự động, tôi muốn tự động phạt 100% cọc và nhả bàn khi khách trễ hẹn quá 20 phút (No-Show). | UC15 |
+| **US16** | Quản lý / Phục vụ| Là nhân viên, tôi muốn quan sát sơ đồ mặt bằng 2D thời gian thực với 4 màu trạng thái để nắm bắt nhịp độ phục vụ. | UC16 |
+| **US17** | Đầu bếp / Quản lý| Là đầu bếp/quản lý, tôi muốn chạm 1 nút để báo hết món tức thì trên toàn bộ Web App của khách khi thiếu nguyên liệu. | UC17 |
+| **US18** | Quản lý nhà hàng | Là quản lý, tôi muốn xem Dashboard KPI doanh thu và đo lường tỷ lệ tự phục vụ (Self-service rate) của khách hàng. | UC18 |
+| **US19** | Hệ thống CSDL | Là hệ thống, tôi muốn PostgreSQL Trigger tự động ghi nhật ký bất biến khi phát sinh hành vi nhạy cảm (hủy món, hoàn tiền). | UC19 |
+| **US20** | Quản lý / Auditor| Là quản lý, tôi muốn tra cứu nhật ký kiểm toán bất biến để rà soát các hành vi hủy món và ngăn chặn gian lận nội bộ. | UC20 |
+| **US21** | Quản trị viên | Là Admin, tôi muốn quản trị tài khoản người dùng, phân quyền RBAC và cấu hình các tham số ngưỡng cọc / thuật toán AI. | UC21 |
+
+#### Kiểm Thẩm Định Tiêu Chuẩn INVEST:
+
+| Criterion | Meaning in SmartRestaurant |
+| :--- | :--- |
+| **Independent** | Each story should provide a clear feature and depend on other stories only when necessary. |
+| **Negotiable** | The UI and technical implementation can change as long as the main goal and permission rules stay the same. |
+| **Valuable** | Each story should provide value to the user or the business. |
+| **Estimable** | Roles, inputs, outputs, dependencies, and important failure outcomes are documented. |
+| **Small** | Each story covers one primary capability and can be divided into API, application, persistence, UI, and test tasks. |
+| **Testable** | Every story maps to observable acceptance criteria and expected authorization, validation, and error behavior. |
 
 ---
 
-### 1.4 Sơ Đồ Ca Sử Dụng Tổng Thể (Use Case Diagram)
+### 1.4 Ca Sử Dụng & Sơ Đồ Hệ Thống (Use Cases & Diagram)
 
-```mermaid
-flowchart TB
-    subgraph actors["Tác Nhân Hệ Thống (Actors)"]
-        direction LR
-        customer(["Khách Hàng / Host"])
-        chef(["Đầu Bếp (KDS)"])
-        staff(["Nhân Viên Phục Vụ"])
-        manager(["Quản Lý / Admin"])
-        aiSystem(["Hệ Thống AI / Cron"])
-    end
+Phạm vi chức năng của hệ thống được quy chuẩn hóa thành **21 Ca sử dụng (UC01–UC21)** bao phủ trọn vẹn 10 miền vận hành tự động hóa, phân định rõ ràng quyền hạn giữa các nhóm tác nhân (Khách hàng, Trạm bếp KDS, Staff Concierge, Quản lý và Bộ não AI).
 
-    subgraph system["SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành"]
-        direction TB
-
-        subgraph bookingZone["1. Đặt Bàn & AI Xếp Chỗ"]
-            direction LR
-            uc01["UC01: Chatbot AI tư vấn"]
-            uc02["UC02: Đặt bàn & Vị trí ưu tiên"]
-            uc03["UC03: Quét VietQR cọc tự động"]
-            uc04["UC04: AI Tối ưu & Xếp bàn tự động"]
-            uc15["UC15: Auto-Release khi No-Show"]
-        end
-
-        subgraph diningZone["2. Gọi Món & Trải Nghiệm Tại Bàn"]
-            direction LR
-            uc05["UC05: Quét QR xem Menu & Order List mở"]
-            uc06["UC06: Khách vãng lai Check-in nhanh"]
-            uc07["UC07: Giỏ hàng nhóm thời gian thực"]
-            uc08["UC08: Host chốt đơn bằng OTP gửi bếp"]
-            uc10["UC10: Khách tự hủy món PENDING"]
-            uc11["UC11: Gọi hỗ trợ hủy món COOKING"]
-            uc12["UC12: Chuông gọi phục vụ thông minh"]
-            uc13["UC13: Pay-at-table (Trừ 100% cọc)"]
-        end
-
-        subgraph opsZone["3. Điều Hành Bếp, Sàn & Quản Trị"]
-            direction LR
-            uc09["UC09: KDS Bếp 1-chạm (COOKING/READY)"]
-            uc14["UC14: Dọn bàn (DIRTY ➔ AVAILABLE)"]
-            uc16["UC16: Giám sát sơ đồ bàn 2D"]
-            uc17["UC17: Bật/Tắt hết món tức thì"]
-            uc18["UC18: Dashboard KPI & Tự động hóa"]
-            uc19["UC19: Trigger CSDL lưu Audit Log"]
-            uc20["UC20: Tra cứu kiểm toán nhạy cảm"]
-            uc21["UC21: Phân quyền & Cấu hình AI"]
-        end
-    end
-
-    customer --> uc01
-    customer --> uc02
-    customer --> uc03
-    customer --> uc05
-    customer --> uc06
-    customer --> uc07
-    customer --> uc08
-    customer --> uc10
-    customer --> uc11
-    customer --> uc12
-    customer --> uc13
-
-    aiSystem --> uc04
-    aiSystem --> uc15
-    aiSystem --> uc19
-
-    chef --> uc09
-    chef --> uc17
-
-    staff --> uc11
-    staff --> uc12
-    staff --> uc14
-    staff --> uc16
-
-    manager --> uc16
-    manager --> uc17
-    manager --> uc18
-    manager --> uc20
-    manager --> uc21
-
-    classDef customerStyle fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
-    classDef chefStyle fill:#fff3e0,stroke:#e65100,stroke-width:2px;
-    classDef staffStyle fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    classDef managerStyle fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
-    classDef aiStyle fill:#fce4ec,stroke:#c2185b,stroke-width:2px;
-
-    class customer customerStyle;
-    class chef chefStyle;
-    class staff staffStyle;
-    class manager managerStyle;
-    class aiSystem aiStyle;
-```
+Toàn bộ bảng danh mục ca sử dụng và sơ đồ quan hệ Use Case Mermaid đã được đặc tả chi tiết và lưu trữ độc lập tại:
+* 📂 **Xem chi tiết Đặc tả 21 Ca sử dụng & Sơ đồ Use Case:** [docs/03-use-cases.md](./docs/03-use-cases.md)
+* 📂 **Xem Ma trận ánh xạ truy vết yêu cầu (Traceability Matrix):** [docs/traceability/rtm.md](./docs/traceability/rtm.md)
 
 ---
 
