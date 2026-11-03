@@ -192,66 +192,41 @@ journey
 
 ---
 
-### 2.3 Bộ Sưu Tập Nguyên Mẫu Giao Diện (UI Prototype Gallery)
+### 2.3 Bộ Sưu Tập Nguyên Mẫu Giao Diện Tiêu Biểu (UI Prototype Gallery)
 
-Hệ sinh thái giao diện trực quan của SmartRestaurant được thiết kế theo phong cách Contemporary Luxury tối giản, sang trọng và tối ưu trải nghiệm tương tác tự phục vụ:
+Hệ sinh thái giao diện trực quan của SmartRestaurant được thiết kế theo phong cách Contemporary Luxury tối giản, sang trọng, tập trung tối ưu hóa luồng tương tác tự phục vụ của thực khách và vận hành sàn:
 
 #### 📱 1. Cổng Khách Hàng & Đặt Bàn Trực Tuyến (Customer Portal)
-Khám phá thực đơn, không gian phòng, đăng ký vị trí ưu tiên mềm và tích hợp hội viên:
+Cổng trải nghiệm 1-Page tích hợp AI tư vấn ẩm thực, khám phá không gian kiến trúc và đăng ký vị trí ưu tiên mềm:
 
 ![Trang Chủ Cổng Khách Hàng](./docs/images/Customer/1.%20Home.png)
-*Hình 2.1: Trang chủ Contemporary Luxury của Cổng khách hàng SmartRestaurant.*
-
-![Thực Đơn Tinh Tuyển](./docs/images/Customer/2.%20Menu.png)
-*Hình 2.2: Thực đơn tinh hoa phân loại danh mục theo trạm chế biến.*
-
-![Không Gian Kiến Trúc Phòng Bàn](./docs/images/Customer/3.%20Spaces.png)
-*Hình 2.3: Không gian kiến trúc (Sảnh Chính, Sân Vườn, Phòng VIP) phục vụ chọn vị trí ưu tiên mềm.*
-
-![Đặt Bàn & Vé Điện Tử](./docs/images/Customer/4.%20Booking%20&%20Membership.png)
-*Hình 2.4: Giao diện Đặt bàn tự động, cọc VietQR và thông tin hội viên.*
-
-![Đăng Nhập Khách Hàng & Nhân Sự](./docs/images/Customer/5.%20Login.png)
-*Hình 2.5: Màn hình Đăng nhập bảo mật phiên làm việc.*
+*Hình 2.1: Trang chủ Contemporary Luxury và cổng đặt bàn tự động SmartRestaurant.*
 
 ---
 
-#### 🍽️ 2. Trải Nghiệm Gọi Món & Thanh Toán Tại Bàn (Dine-in Scan-to-Order & Pay-at-Table)
-Khách quét QR xem menu và order list mở, giỏ hàng nhóm, chốt gửi bếp bằng OTP và Pay-at-table:
+#### 🍽️ 2. Gọi Món Tự Phục Vụ Tại Bàn (Dine-in Scan-to-Order)
+Thực khách quét mã QR để mở xem Menu và Order List tự do không cần OTP, tham gia giỏ hàng nhóm và chốt đơn:
 
 ![Digital Menu Tại Bàn](./docs/images/Customer/6.%20Digital%20Menu.png)
-*Hình 2.6: Giao diện Thực đơn số và Order List mở tại bàn sau khi quét QR.*
+*Hình 2.2: Giao diện Thực đơn số và Order List mở tại bàn sau khi quét QR.*
 
-![Chốt Đơn Gửi Bếp Bằng Host OTP](./docs/images/Customer/7.%20Send_Order_List.png)
-*Hình 2.7: Màn hình chốt đơn từ Giỏ hàng nhóm và gửi xuống trạm bếp KDS.*
+---
+
+#### 💳 3. Thanh Toán Tại Bàn Khấu Trừ Cọc (Pay-at-Table & E-Invoice)
+Xem trước bảng kê Pre-bill tự động cấn trừ 100% số tiền cọc, quét VietQR động và kích hoạt bàn sang ⚫ `DIRTY`:
 
 ![Thanh Toán Tại Bàn Pay-at-Table](./docs/images/Customer/8.%20Payment.png)
-*Hình 2.8: Hóa đơn điện tử Pre-bill khấu trừ 100% tiền cọc và thanh toán VietQR động.*
+*Hình 2.3: Bảng kê Pre-bill cấn trừ 100% tiền cọc và cổng thanh toán VietQR động.*
 
 ---
 
-#### 🛎️ 3. Trợ Lý Phục Vụ Sàn & Trạm Bếp (Staff Concierge & Kitchen KDS)
-Quản lý trạng thái bàn, tiếp nhận chuông gọi phục vụ và xử lý hủy món an toàn:
-
-![Tổng Quan Sơ Đồ Bàn Phục Vụ](./docs/images/Waiter%20&%20Kitchen/1.%20Table%20Overview.png)
-*Hình 2.9: Danh sách bàn ăn, trạng thái phục vụ và cảnh báo bàn DIRTY cần dọn.*
-
-![Chi Tiết Bàn Ăn & Gọi Phục Vụ](./docs/images/Waiter%20&%20Kitchen/2.%20Table%20Detail.png)
-*Hình 2.10: Chi tiết bàn ăn, các món đang phục vụ và tiếp nhận yêu cầu gọi phục vụ.*
-
-![Can Thiệp Hủy Món Có Lý Do](./docs/images/Waiter%20&%20Kitchen/3.%20Dish%20Cancelation.png)
-*Hình 2.11: Giao diện can thiệp hủy món đang COOKING kèm lý do giải trình bắt buộc.*
-
----
-
-#### 📊 4. Bảng Điều Hành Quản Lý & Mặt Bằng 2D (Manager Console)
-Giám sát sơ đồ mặt bằng trực quan và theo dõi hiệu suất tự động hóa toàn diện:
+#### 📊 4. Sơ Đồ Mặt Bằng Sàn 2D & Điều Hành (Manager Floor Map 2D)
+Giám sát trực quan 4 màu trạng thái mặt bằng theo thời gian thực (🟢 `AVAILABLE`, 🟡 `RESERVED`, 🔴 `OCCUPIED`, ⚫ `DIRTY`):
 
 ![Sơ Đồ Mặt Bằng Sàn 2D](./docs/images/Manager/Floor%20Plans.png)
-*Hình 2.12: Sơ đồ mặt bằng 2D thời gian thực với 4 màu trạng thái bàn.*
+*Hình 2.4: Sơ đồ mặt bằng kiến trúc 2D và máy trạng thái bàn ăn thời gian thực.*
 
-![Tổng Quan Dashboard KPI](./docs/images/Manager/Overview.png)
-*Hình 2.13: Bảng điều hành quản lý doanh thu, tỷ lệ tự phục vụ và nhịp độ bếp.*
+> 💡 *Toàn bộ bộ ảnh nguyên mẫu giao diện chi tiết (13 màn hình) được lưu trữ đầy đủ trong thư mục [`docs/images/`](./docs/images/).*
 
 ---
 
