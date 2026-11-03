@@ -1,7 +1,7 @@
 # 06 — Tiêu Chí Nghiệm Thu (Acceptance Criteria)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
 > **Tài liệu:** Bảng Tiêu Chí Nghiệm Thu Theo Chuẩn Given-When-Then (Gherkin BDD)  
 
 ---

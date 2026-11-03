@@ -1,7 +1,7 @@
 # 07 — Cấu Trúc Thư Mục Dự Án (Project Folder Structure)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
 > **Tài liệu:** Quy Chuẩn Tổ Chức Thư Mục Mã Nguồn & Tài Liệu Kỹ Thuật  
 
 ---
@@ -26,7 +26,7 @@ restaurant-manager/
 │   ├── requirements/                     # Tài liệu yêu cầu chi tiết & quy tắc nghiệp vụ
 │   │   └── business-rules.md             # 11 Quy tắc nghiệp vụ tự động hóa khép kín
 │   ├── traceability/                     # Ma trận truy vết yêu cầu (RTM Matrix)
-│   │   └── rtm.md                        # Ánh xạ 20 User Stories & 21 Use Cases
+│   │   └── rtm.md                        # Ánh xạ 21 User Stories & 21 Use Cases
 │   ├── 01-scope.md                       # Phạm vi dự án, Nỗi đau vận hành & Ranh giới
 │   ├── 02-features.md                    # Đặc tả chi tiết 10 miền tính năng tự động hóa
 │   ├── 03-use-cases.md                   # 21 Ca sử dụng & Sơ đồ Use Case toàn diện
@@ -34,7 +34,7 @@ restaurant-manager/
 │   ├── 05-data-model.md                  # Mô hình thực thể & Máy trạng thái tự động
 │   ├── 06-acceptance-criteria.md         # Tiêu chí nghiệm thu BDD (Given-When-Then)
 │   ├── 07-folder-structure.md            # Tài liệu cấu trúc thư mục này
-│   ├── 08-invest-requirements.md         # 20 User Stories chuẩn Agile INVEST
+│   ├── 08-invest-requirements.md         # 21 User Stories chuẩn Agile INVEST
 │   ├── 09-step-7-readiness.md            # Kế hoạch bàn giao & Lộ trình 4 chặng
 │   ├── DATABASE.md                       # Từ điển dữ liệu CSDL PostgreSQL 16 & Triggers
 │   └── mindmap.png                       # Sơ đồ tư duy sản phẩm tổng quan

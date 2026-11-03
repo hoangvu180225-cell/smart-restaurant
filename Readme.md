@@ -102,8 +102,6 @@ Hệ thống thiết lập ranh giới quyền hạn chặt chẽ giữa 5 vai t
 
 SmartRestaurant tổ chức kiến trúc thông tin phân tán theo thời gian thực (Real-time Distributed IA) kết nối liền mạch 5 phân hệ vận hành. Toàn bộ trải nghiệm được thiết kế theo triết lý **Zero-Friction** (không rào cản truy cập), **Single-Source-of-Truth** (dữ liệu đồng bộ tức thì qua WebSocket), và **Automation-First** (hệ thống tự động kích hoạt thay vì chờ nhân viên thao tác thủ công).
 
-📂 **Xem chi tiết Bản đồ Kiến trúc Thông tin & Đặc tả Luồng UI/UX:** [docs/04-information-architecture.md](./docs/04-information-architecture.md)
-
 ---
 
 ### 2.1 Bản Đồ Kiến Trúc Thông Tin 5 Phân Hệ (Information Architecture Sitemap)
@@ -164,6 +162,8 @@ SmartRestaurant tổ chức kiến trúc thông tin phân tán theo thời gian 
    * **AI Allocation Monitor:** Theo dõi và can thiệp thuật toán AI phân bổ bàn tự động trước giờ hẹn.
    * **Executive Dashboard KPI:** Biểu đồ doanh thu theo ca, thời gian trung bình ra món của bếp, và tỷ lệ khách tự phục vụ (Self-service rate).
    * **Audit Log Bất Biến:** Bộ lọc tra cứu đối soát mọi thao tác nhạy cảm (hủy món, đổi bàn, hoàn tiền) được ghi nhận tự động từ PostgreSQL Triggers.
+
+📂 **Xem chi tiết Bản đồ Kiến trúc Thông tin & Đặc tả Luồng UI/UX:** [docs/04-information-architecture.md](./docs/04-information-architecture.md)
 
 ---
 
@@ -233,15 +233,207 @@ Hệ thống giám sát sơ đồ mặt bằng 2D thời gian thực và đo lư
 
 ---
 
-## 3. Kiến Trúc Cơ Sở Dữ Liệu & Database Triggers (PostgreSQL 16)
+## 3. Kiến Trúc Hệ Thống Mô Hình C4 (C4 Architecture Model)
 
-Hệ thống sử dụng **PostgreSQL 16** với 13 bảng quan hệ chuẩn hóa 3NF, 10 kiểu ENUMs và các Database Triggers độc lập đảm bảo an toàn giao dịch:
+Hệ thống SmartRestaurant được mô hình hóa kiến trúc theo chuẩn **C4 Model** (Context, Container, Component) nhằm trực quan hóa các ranh giới nghiệp vụ, hạ tầng dịch vụ và cơ chế tương tác thời gian thực:
 
-### 3.1 Sơ Đồ Quan Hệ Thực Thể (ERD)
+### 3.1 C4 Level 1: Sơ Đồ Ngữ Cảnh Hệ Thống (System Context Diagram)
+
+Sơ đồ ngữ cảnh mô tả các tác nhân con người và các hệ thống bên ngoài tương tác với nền tảng SmartRestaurant:
+
+```mermaid
+flowchart TB
+    subgraph People["Tác Nhân Con Người (Actors)"]
+        customer["Khách Hàng (Guest / Host)"]
+        staff["Nhân Viên Phục Vụ (Staff Concierge)"]
+        chef["Đầu Bếp (Kitchen / Bar Chef)"]
+        manager["Quản Lý & Admin (Manager / Admin)"]
+    end
+
+    subgraph CoreSystem["Hệ Thống Lõi"]
+        smartRestaurant["SmartRestaurant System
+--
+Nền tảng tự động hóa đặt bàn AI,
+Scan-to-Order, Trạm bếp KDS,
+Pay-at-table & Điều hành sàn 2D"]
+    end
+
+    subgraph ExternalSystems["Hệ Thống Tích Hợp Bên Ngoài (External Systems)"]
+        bankSystem["Cổng VietQR / Napas247
+--
+Sinh mã QR chuyển khoản động &
+Bắn Webhook xác nhận giao dịch"]
+        smsSystem["Dịch Vụ SMS / Zalo Gateway
+--
+Gửi vé điện tử BK-xxxx &
+Mã Host OTP bí mật cho chủ bàn"]
+        aiSystem["Nền Tảng AI (Gemini / OpenAI API)
+--
+Mô hình ngôn ngữ tư vấn khẩu vị,
+dự báo giờ vắng và tối ưu xếp bàn"]
+    end
+
+    customer -->|"Chatbot AI, Đặt bàn, Quét QR gọi món, Pay-at-table"| smartRestaurant
+    staff -->|"Nhận chuông gọi, Hỗ trợ can thiệp, Dọn bàn DIRTY"| smartRestaurant
+    chef -->|"1-chạm nhận nấu (COOKING) & Báo xong (READY) trên KDS"| smartRestaurant
+    manager -->|"Giám sát sàn 2D, Dashboard KPI, Đối soát Audit Log"| smartRestaurant
+
+    smartRestaurant -->|"Sinh mã QR cọc/thanh toán & Nhận Webhook"| bankSystem
+    smartRestaurant -->|"Gửi SMS thông báo mã bàn & Host OTP"| smsSystem
+    smartRestaurant -->|"Truy vấn gợi ý món ăn & Dự báo công suất"| aiSystem
+
+    classDef core fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px;
+    classDef ext fill:#fff3e0,stroke:#e65100,stroke-width:2px;
+    classDef actor fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
+
+    class smartRestaurant core;
+    class bankSystem,smsSystem,aiSystem ext;
+    class customer,staff,chef,manager actor;
+```
+
+---
+
+### 3.2 C4 Level 2: Sơ Đồ Kiến Trúc Container (Container Diagram)
+
+SmartRestaurant tổ chức các ứng dụng Client độc lập kết nối đến Backend trung tâm thông qua RESTful API và kênh truyền thời gian thực WebSocket:
+
+```mermaid
+flowchart TB
+    subgraph Clients["Tầng Ứng Dụng Khách & Thiết Bị (Client Layer)"]
+        portalApp["1. Customer Portal (Web 1-Page)
+--
+React / Next.js
+Chatbot AI, Đặt bàn & Cọc VietQR"]
+        dineinApp["2. Dine-in Web App (PWA)
+--
+Quét QR xem Menu mở, Giỏ hàng
+nhóm realtime, Host OTP chốt đơn,
+Pay-at-table khấu trừ cọc 100%"]
+        staffApp["3. Staff Concierge App
+--
+PWA di động cho nhân viên sàn
+Nhận chuông gọi, Dọn bàn DIRTY"]
+        kdsApp["4. Kitchen KDS Display
+--
+Màn hình cảm ứng trạm bếp
+1-chạm COOKING/READY, Báo hết món"]
+        managerApp["5. Manager Console
+--
+Vite + React SPA
+Sơ đồ bàn 2D, Dashboard, Audit"]
+    end
+
+    subgraph BackendGateway["Tầng Dịch Vụ Ứng Dụng (Application Layer)"]
+        apiServer["Backend API Server
+--
+Node.js / NestJS Framework
+RESTful APIs & WebSocket Gateway
+Quản lý Phiên, Order, Billing, Auth JWT"]
+        backgroundWorker["AI & Background Workers
+--
+Worker Node.js & Cron Jobs
+• AI Table Allocation (trước 60p)
+• Auto-Release phạt No-show (20p)"]
+    end
+
+    subgraph DataLayer["Tầng Dữ Liệu & Hàng Đợi (Persistence & Messaging)"]
+        db[("Database Server
+--
+PostgreSQL 16
+13 bảng quan hệ 3NF, 10 ENUMs,
+4 Database Triggers tự động")]
+        redis[("In-Memory Cache & Broker
+--
+Redis 7
+Real-time Cart Pub/Sub,
+Session Storage & Distributed Lock")]
+    end
+
+    portalApp -->|"HTTPS / REST"| apiServer
+    dineinApp -->|"HTTPS / REST & WSS"| apiServer
+    staffApp -->|"HTTPS / REST & WSS"| apiServer
+    kdsApp -->|"HTTPS / REST & WSS"| apiServer
+    managerApp -->|"HTTPS / REST & WSS"| apiServer
+
+    apiServer -->|"Đọc / Ghi trạng thái phiên & Giỏ hàng"| redis
+    apiServer -->|"Giao dịch dữ liệu, Triggers kiểm toán"| db
+    backgroundWorker -->|"Quét lịch đặt bàn, Thu hồi bàn trễ"| db
+    backgroundWorker -->|"Phát sự kiện cập nhật sơ đồ sàn"| redis
+```
+
+---
+
+### 3.3 C4 Level 3: Sơ Đồ Thành Phần Dịch Vụ Backend (Component Diagram)
+
+Kiến trúc bên trong Backend API Server được module hóa rõ ràng theo Domain-Driven Design:
+
+```mermaid
+flowchart LR
+    subgraph Controllers["API Controllers & Handlers"]
+        c_auth["AuthController"]
+        c_res["ReservationController"]
+        c_sess["SessionController"]
+        c_ord["OrderController"]
+        c_kds["KitchenKdsController"]
+        c_con["ConciergeController"]
+        c_inv["InvoiceController"]
+        c_floor["FloorMapController"]
+        c_aud["AuditController"]
+        ws_cart["CartWebSocketGateway"]
+    end
+
+    subgraph Services["Core Business Services"]
+        s_ai["AiAllocationEngine"]
+        s_cart["GroupCartService"]
+        s_order["OrderFulfillmentService"]
+        s_kds["KdsStationDispatcher"]
+        s_table["TableStateMachineService"]
+        s_bill["PayAtTableService"]
+        s_audit["SecurityAuditService"]
+    end
+
+    subgraph DataAccess["Data Access & Triggers"]
+        repo["TypeORM / Prisma Repositories"]
+        triggers["PostgreSQL 16 Triggers
+• trg_check_item_cancellation
+• trg_audit_order_item_cancellation
+• trg_enforce_audit_immutability
+• trg_table_dirty_after_payment"]
+    end
+
+    c_res --> s_ai
+    c_sess --> s_table
+    ws_cart --> s_cart
+    c_ord --> s_order
+    c_kds --> s_kds
+    c_con --> s_table
+    c_inv --> s_bill
+    c_aud --> s_audit
+
+    s_ai --> repo
+    s_order --> repo
+    s_kds --> repo
+    s_table --> repo
+    s_bill --> repo
+    s_audit --> repo
+
+    repo --> triggers
+```
+
+---
+
+## 4. Thiết Kế Cơ Sở Dữ Liệu & Hợp Đồng Giao Diện Lập Trình (Database Diagrams & OpenAPI 3.0 Contract)
+
+### 4.1 Thiết Kế Cơ Sở Dữ Liệu (Database Diagrams & Triggers)
+
+Hệ thống sử dụng **PostgreSQL 16** với 13 bảng quan hệ chuẩn hóa 3NF, 10 kiểu ENUMs và bộ 4 Database Triggers độc lập đảm bảo toàn vẹn giao dịch và phòng chống gian lận:
+
+#### Sơ Đồ Quan Hệ Thực Thể Toàn Diện (ERD):
 
 ```mermaid
 erDiagram
     branches ||--o{ areas : "has"
+    branches ||--o{ users : "employs"
     areas ||--o{ tables : "locates"
     areas ||--o{ reservations : "preferred_in"
     tables ||--o{ reservations : "ai_allocated_to"
@@ -253,29 +445,148 @@ erDiagram
     orders ||--o{ order_items : "contains"
     menu_items ||--o{ order_items : "item_details"
     orders ||--|| invoices : "settles"
+    table_sessions ||--o{ invoices : "bills_session"
     table_sessions ||--o{ audit_logs : "audits_session"
     users ||--o{ audit_logs : "performed_by_staff"
 ```
 
-### 3.2 Bộ Ba Trigger Kiểm Toán & Ràng Buộc Hủy Món
-1. **`trg_check_item_cancellation` (BEFORE UPDATE ON order_items):** Chặn đứng mọi nỗ lực của thực khách tự ý hủy món khi món đã chuyển sang `COOKING` (chỉ cho phép khi người thực hiện có quyền `STAFF`).
-2. **`trg_audit_order_item_cancellation` (AFTER UPDATE ON order_items):** Tự động ghi lại toàn bộ thông tin hủy món vào `audit_logs` (ghi rõ `actor_type: GUEST` hoặc `STAFF`, dữ liệu cũ/mới dạng JSONB và lý do thao tác).
-3. **`trg_enforce_audit_immutability` (BEFORE UPDATE OR DELETE ON audit_logs):** Cấm hoàn toàn mọi lệnh `UPDATE` và `DELETE` trên bảng audit logs để đảm bảo dữ liệu kiểm toán là bất biến.
+#### Bộ 4 Database Triggers Tự Động Hóa Vận Hành:
+1. **`trg_check_item_cancellation` (BEFORE UPDATE ON order_items):** Chặn đứng mọi hành vi thực khách tự ý gửi request hủy món khi món ăn đã chuyển sang trạng thái `COOKING` (chỉ nhân viên phục vụ `STAFF` có lý do giải trình mới được phép can thiệp).
+2. **`trg_audit_order_item_cancellation` (AFTER UPDATE ON order_items):** Tự động snapshot dữ liệu JSONB cũ/mới và ghi lại vào bảng `audit_logs` (ghi rõ `actor_type: GUEST` hoặc `STAFF`, lý do và thời gian).
+3. **`trg_enforce_audit_immutability` (BEFORE UPDATE OR DELETE ON audit_logs):** Cấm tuyệt đối mọi thao tác sửa hoặc xóa dữ liệu trên bảng nhật ký kiểm toán, bảo vệ tính bất biến để phục vụ hậu kiểm.
+4. **`trg_table_dirty_after_payment` (AFTER UPDATE ON invoices):** Ngay khi hóa đơn thanh toán tại bàn được xác nhận `PAID` qua VietQR Webhook, tự động chuyển bàn ăn sang trạng thái ⚫ `DIRTY` và đóng phiên bàn để đẩy thông báo cho nhân viên dọn dẹp.
+
+📂 **Xem chi tiết Từ điển dữ liệu 13 bảng & Mã nguồn Triggers:** [docs/DATABASE.md](./docs/DATABASE.md)  
+📂 **Xem Lược đồ dữ liệu chuẩn hóa DBML:** [docs/architecture/schema.dbml](./docs/architecture/schema.dbml)
 
 ---
 
-## 4. Lộ Trình Triển Khai 4 Chặng (Implementation Increments)
+### 4.2 Hợp Đồng Giao Diện Lập Trình (OpenAPI 3.0 Contract)
 
-| Chặng | Tên Chặng | Trọng Tâm Bàn Giao | Năng Lực Nghiệm Thu |
-| :---: | :--- | :--- | :--- |
-| **Chặng 1** | **Nền Tảng CSDL & Sơ Đồ Bàn 2D** | CSDL 13 bảng, Triggers kiểm toán, Xác thực RBAC/JWT, Component Sơ đồ mặt bằng kiến trúc 2D máy trạng thái 4 màu. | Kiểm thử thành công Triggers hủy món và sơ đồ bàn hiển thị đúng tọa độ. |
-| **Chặng 2** | **AI Đặt Bàn & Tối Ưu Xếp Chỗ** | Cổng khách 1-Page, AI Chatbot tư vấn, Cọc VietQR động, AI Table Allocation Engine, Cron Worker tự động phạt No-show. | Khách chat với AI, đặt cọc VietQR, AI tự gán bàn tối ưu và gửi SMS Host OTP. |
-| **Chặng 3** | **Scan-to-Order & KDS Trạm Bếp** | Quét QR xem menu & order list mở, Host OTP chốt đơn, Giỏ hàng nhóm realtime, KDS Bếp 1-chạm, Khách tự hủy món `PENDING`. | Mọi người cùng bàn cùng chọn món nháp, chỉ Host nhập OTP mới gửi bếp; KDS nhận `COOKING` khóa tự hủy. |
-| **Chặng 4** | **Pay-at-Table & Staff Concierge** | Pay-at-Table trừ 100% cọc qua VietQR Webhook, E-Receipt, Staff Concierge App (chuông gọi thông minh & dọn bàn), Executive Dashboard. | Khách tự thanh toán tại bàn thành công $\rightarrow$ bàn chuyển ⚫ `DIRTY` $\rightarrow$ nhân viên dọn xong về 🟢 `AVAILABLE`. |
+Toàn bộ hệ thống giao tiếp thông qua giao thức RESTful API chuẩn **OpenAPI 3.0.3**, xác thực bằng JSON Web Token (JWT) theo phân quyền 5 vai trò (RBAC) và bảo mật phiên gọi món bằng **Host OTP**:
+
+| Nhóm API Endpoints | Phương Thức & Đường Dẫn | Ý Nghĩa Nghiệp Vụ Tự Động Hóa |
+| :--- | :--- | :--- |
+| **Xác thực & Phiên làm việc** | `POST /api/v1/auth/login`<br>`GET /api/v1/auth/me` | Cấp phát JWT Token cho nhân sự, kiểm soát quyền hạn RBAC 5 nhóm vai trò. |
+| **Quản lý Sàn & Mặt Bằng 2D** | `GET /api/v1/tables`<br>`PATCH /api/v1/tables/{id}/status`<br>`POST /api/v1/tables/{id}/clean` | Giám sát trạng thái 4 màu; Nhân viên bấm nút xác nhận dọn xong để đưa bàn DIRTY về AVAILABLE. |
+| **Đặt Bàn & Phân Bổ AI** | `POST /api/v1/reservations`<br>`GET /api/v1/reservations/{bookingCode}`<br>`POST /api/v1/reservations/{id}/confirm` | Khách gửi phiếu đặt chỗ kèm vị trí ưu tiên mềm; Cọc VietQR động và xuất vé điện tử kèm Host OTP. |
+| **Gọi Món & Giỏ Hàng Nhóm** | `POST /api/v1/orders/open`<br>`POST /api/v1/orders/{orderId}/items`<br>`POST /api/v1/orders/items/{itemId}/cancel` | Khách quét QR mở bàn; Thành viên cùng thêm món; Host nhập OTP chốt gửi bếp; Tự hủy món PENDING. |
+| **Thanh Toán Tại Bàn (Pay-at-Table)**| `GET /api/v1/invoices/preview/{orderId}`<br>`POST /api/v1/invoices/checkout` | Xem Pre-bill khấu trừ 100% tiền cọc; Quét VietQR động thanh toán và kích hoạt bàn sang DIRTY. |
+| **Điều Hành & Kiểm Toán** | `GET /api/v1/dashboard/kpi`<br>`GET /api/v1/audit/logs` | Đo lường tỷ lệ tự phục vụ (Self-service rate); Tra cứu vết kiểm toán bất biến chống gian lận. |
+
+📂 **Xem tài liệu đặc tả chi tiết OpenAPI 3.0 Contract:** [docs/api/openapi.yaml](./docs/api/openapi.yaml)
 
 ---
 
-## 5. Danh Mục Tài Liệu Kỹ Thuật Chi Tiết
+## 5. Cấu Trúc Thư Mục Frontend & Backend (Frontend and Backend Folder Structures)
+
+Mã nguồn hệ thống SmartRestaurant được tổ chức theo kiến trúc Monorepo phân tách rõ ràng giữa Frontend (Client-side), Backend (API Server & Background Workers) và Cơ sở dữ liệu (Database Scripts):
+
+```text
+restaurant-manager/
+├── src/                                  # Mã nguồn chính thức của hệ thống
+│   ├── frontend/                         # Cổng Web & Mobile App (React 18 + Vite)
+│   │   ├── index.html                    # File HTML gốc
+│   │   ├── package.json                  # Dependencies: react, vite, lucide-react, socket.io-client
+│   │   ├── vite.config.js                # Cấu hình máy chủ phát triển Vite
+│   │   └── src/
+│   │       ├── main.jsx                  # Điểm khởi chạy React DOM
+│   │       ├── App.jsx                   # Component điều hướng chính
+│   │       ├── index.css                 # Hệ thống Design Tokens & CSS toàn cục
+│   │       ├── components/               # Các UI components tái sử dụng (Button, Modal, Card, QRScanner)
+│   │       └── features/                 # Modular Domain Features:
+│   │           ├── booking-portal/       # Trải nghiệm 1-Page & AI Chatbot tư vấn cho khách
+│   │           ├── scan-to-order/        # Khách quét QR xem menu/order list mở, Host OTP, Giỏ hàng nhóm
+│   │           ├── pay-at-table/         # Khách tự thanh toán tại bàn (Pre-bill, trừ 100% cọc, VietQR)
+│   │           ├── kitchen-kds/          # Màn hình trạm bếp 1-chạm (COOKING / READY)
+│   │           ├── staff-concierge/      # Trợ lý phục vụ: Chuông gọi phục vụ thông minh & Dọn bàn DIRTY
+│   │           ├── floor-map-2d/         # Sơ đồ mặt bằng kiến trúc 2D (4 trạng thái màu realtime)
+│   │           └── manager-dashboard/    # Dashboard KPI điều hành ca trực & AI Metrics
+│   │
+│   ├── backend/                          # Máy chủ dịch vụ (Node.js 20 LTS + Express 4 / NestJS)
+│   │   ├── server.js                     # Điểm khởi chạy HTTP Server & WebSocket
+│   │   ├── package.json                  # Dependencies: express, pg, socket.io, jsonwebtoken, bcryptjs
+│   │   ├── .env.example                  # Mẫu biến môi trường (PORT, DATABASE_URL, JWT_SECRET, AI_API_KEY)
+│   │   └── src/
+│   │       ├── config/                   # Cấu hình kết nối CSDL PostgreSQL & Socket.io
+│   │       ├── controllers/              # Điều phối logic nghiệp vụ:
+│   │       │   ├── authController.js     # Xác thực JWT & phân quyền RBAC
+│   │       │   ├── chatbotController.js  # Tích hợp AI Chatbot tư vấn thực đơn
+│   │       │   ├── reservationController.js # Đặt bàn, cọc VietQR & quản lý vé BK-xxxx
+│   │       │   ├── sessionController.js  # Quản lý phiên bàn `table_sessions` & xác thực Host OTP
+│   │       │   ├── orderController.js    # Giỏ hàng nhóm, gửi bếp & khách tự hủy món PENDING
+│   │       │   ├── kdsController.js      # Trạm bếp KDS cập nhật COOKING / READY
+│   │       │   ├── serviceCallController.js # Chuông gọi phục vụ thông minh
+│   │       │   ├── paymentController.js  # Pay-at-table, webhook VietQR & xuất e-receipt
+│   │       │   ├── floorMapController.js # Sơ đồ bàn 2D & chuyển màu trạng thái sàn
+│   │       │   ├── dashboardController.js# Thống kê doanh thu, tỷ lệ tự phục vụ & tốc độ ra món
+│   │       │   └── auditController.js    # Tra cứu nhật ký kiểm toán bất biến
+│   │       ├── workers/                  # Tiến trình nền tự động (Background Jobs):
+│   │       │   ├── aiTableAllocator.js   # Thuật toán AI phân bổ bàn tối ưu lấp đầy
+│   │       │   └── noShowReleaser.js     # Cron job tự động phạt cọc & nhả bàn khi quá 20 phút
+│   │       ├── middlewares/              # Kiểm soát bảo mật, Auth Token, Session OTP Validator
+│   │       └── routes/                   # Khai báo tuyến đường RESTful API v1
+│   │
+│   └── database/                         # Kịch bản cơ sở dữ liệu PostgreSQL
+│       ├── schema.sql                    # Kịch bản DDL tạo 13 bảng & 10 ENUM types
+│       ├── triggers.sql                  # Triggers ràng buộc hủy món COOKING & Audit Log bất biến
+│       └── sample_data.sql               # Dữ liệu hạt giống (Seed Data) phòng bàn và thực đơn
+│
+└── docs/                                 # Toàn bộ tài liệu kỹ thuật & tài nguyên thiết kế
+```
+
+📂 **Xem chi tiết Quy chuẩn cấu trúc thư mục toàn dự án:** [docs/07-folder-structure.md](./docs/07-folder-structure.md)
+
+---
+
+## 6. Thiết Kế Chi Tiết Lớp & Luồng Tuần Tự (Detailed Class and Sequence Design)
+
+Nhằm chuẩn bị hoàn chỉnh cho giai đoạn hiện thực hóa mã nguồn (Code Implementation), toàn bộ kiến trúc mã nguồn và các luồng tương tác tuần tự thời gian thực được đặc tả chi tiết tại tài liệu thiết kế sâu:
+
+---
+
+### 6.1 C4 Level 4 — Code Collaboration
+
+Mô hình hóa sự cộng tác giữa các lớp nghiệp vụ cốt lõi (Services, Repositories, Handlers) trong việc giải quyết bài toán quản lý dòng tiền và chi phí thất thoát:
+
+* **L4.1 Income Management (Quản Lý Doanh Thu & Thu Tiền):**
+  * Tự động tính toán và sinh mã thanh toán VietQR động cho tiền cọc giữ chỗ phòng VIP/đoàn đông.
+  * Tổng hợp bảng kê thanh toán trực tiếp (Pre-bill) tại bàn, tự động khấu trừ 100% số tiền đã cọc từ trước.
+  * Tiếp nhận Webhook thanh toán từ ngân hàng, hoàn tất hóa đơn điện tử e-receipt và kích hoạt trạng thái xoay vòng bàn.
+
+* **L4.2 Expense Management (Quản Lý Chi Phí & Kiểm Soát Thất Thoát):**
+  * Kiểm soát chi phí nguyên liệu trạm bếp khi phát sinh yêu cầu hủy món (phân định rõ món `PENDING` khách tự hủy không hao hụt chi phí $\leftrightarrow$ món `COOKING` nhân viên phải giải trình lý do).
+  * Xử lý phạt cọc 100% đối với các ca No-Show quá 20 phút để bù đắp chi phí cơ hội giữ chỗ của nhà hàng.
+  * Tự động đẩy dữ liệu sang `audit_logs` thông qua Database Trigger để ngăn chặn triệt để hành vi gian lận hoặc thất thoát tài chính nội bộ.
+
+---
+
+### 6.2 Core Class Diagrams (Sơ Đồ Lớp Cốt Lõi)
+
+Hệ thống tổ chức theo các cụm Domain Model hướng đối tượng độc lập:
+1. **Authentication & Authorization:** Quản trị danh tính người dùng `User`, vai trò `Role`, phân quyền RBAC và phiên đăng nhập JWT.
+2. **Reservation & Soft Preference:** Thực thể đơn đặt bàn `Reservation`, khu vực `Area`, ưu tiên mềm và thuật toán `AiAllocationEngine`.
+3. **Table Session & Group Cart:** Thực thể phiên bàn `TableSession`, token bảo mật `Host OTP`, phòng giỏ hàng nhóm WebSocket.
+4. **Order Fulfillment & Kitchen KDS:** Thực thể đơn hàng `Order`, đĩa món `OrderItem`, danh mục `MenuItem`, bộ điều phối trạm `StationDispatcher`.
+5. **Billing & VietQR Pay-at-Table:** Thực thể hóa đơn `Invoice`, cấn trừ cọc `DepositEngine`, cổng xử lý thanh toán `PaymentService`.
+6. **Security Audit & Automated Triggers:** Thực thể nhật ký `AuditLog`, yêu cầu phục vụ `ServiceCall`, bộ lắng nghe sự kiện an ninh.
+
+---
+
+### 6.3 Sequence Diagrams (Sơ Đồ Tuần Tự)
+
+Quy trình vận hành tương tác tuần tự thời gian thực được mô hình hóa qua các kịch bản chuẩn:
+1. **Online Booking & Dynamic VietQR Deposit:** Khách đặt bàn $\rightarrow$ Tính cọc $\rightarrow$ Quét VietQR $\rightarrow$ Webhook ngân hàng $\rightarrow$ SMS mã bàn & Host OTP.
+2. **Scan-to-Order & Host OTP Submission:** Khách quét QR mở Menu/Order list $\rightarrow$ Nhóm cùng chọn món realtime $\rightarrow$ Host nhập OTP chốt gửi bếp.
+3. **Kitchen KDS 1-Touch Fulfillment:** Bếp nhận đơn theo trạm $\rightarrow$ Chạm 1 `COOKING` (khóa tự hủy của khách) $\rightarrow$ Chạm 2 `READY` (báo ra món).
+4. **Pay-at-Table & Table Turnover:** Khách yêu cầu Pre-bill (khấu trừ cọc) $\rightarrow$ Quét VietQR $\rightarrow$ Thanh toán thành công $\rightarrow$ Bàn chuyển ⚫ `DIRTY` $\rightarrow$ Nhân viên dọn xong về 🟢 `AVAILABLE`.
+5. **Customer Cancellation vs Staff Intervention:** Xử lý rẽ nhánh an toàn giữa tự hủy món `PENDING` và can thiệp hủy món `COOKING` kèm lý do.
+6. **Auto-Release on No-Show:** Tiến trình nền Cron quét tự động $\rightarrow$ Phạt cọc đơn trễ quá 20 phút $\rightarrow$ Nhả bàn trống cho khách khác.
+
+📂 **Xem chi tiết Toàn bộ Sơ đồ Lớp & Sơ đồ Tuần tự:** [docs/10-detailed-design.md](./docs/10-detailed-design.md)
+---
+
+## 7. Danh Mục Tài Liệu Kỹ Thuật Chi Tiết
 
 Mọi đặc tả chi tiết đã được cập nhật đồng bộ trong thư mục `docs/`:
 
@@ -286,9 +597,11 @@ Mọi đặc tả chi tiết đã được cập nhật đồng bộ trong thư 
 * [05 — Mô Hình Dữ Liệu & Máy Trạng Thái Tự Động (05-data-model.md)](./docs/05-data-model.md)
 * [06 — Tiêu Chí Nghiệm Thu BDD Given-When-Then (06-acceptance-criteria.md)](./docs/06-acceptance-criteria.md)
 * [07 — Cấu Trúc Thư Mục Toàn Dự Án (07-folder-structure.md)](./docs/07-folder-structure.md)
-* [08 — Danh Mục 20 User Stories Chuẩn INVEST (08-invest-requirements.md)](./docs/08-invest-requirements.md)
+* [08 — Danh Mục 21 User Stories Chuẩn INVEST (08-invest-requirements.md)](./docs/08-invest-requirements.md)
 * [09 — Kế Hoạch Sẵn Sàng Triển Khai (09-step-7-readiness.md)](./docs/09-step-7-readiness.md)
+* [10 — Thiết Kế Chi Tiết Lớp & Luồng Tuần Tự (10-detailed-design.md)](./docs/10-detailed-design.md)
 * [Đặc Tả Cơ Sở Dữ Liệu PostgreSQL 16 & Triggers (DATABASE.md)](./docs/DATABASE.md)
+* [Đặc Tả Hợp Đồng Giao Diện Lập Trình (openapi.yaml)](./docs/api/openapi.yaml)
 * [11 Quy Tắc Nghiệp Vụ Cốt Lõi (business-rules.md)](./docs/requirements/business-rules.md)
 * [Ma Trận Truy Vết Yêu Cầu RTM (rtm.md)](./docs/traceability/rtm.md)
 * [Lược Đồ DBML Chuẩn Hóa (schema.dbml)](./docs/architecture/schema.dbml)

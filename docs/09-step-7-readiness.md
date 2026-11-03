@@ -1,7 +1,7 @@
 # 09 — Kế Hoạch Sẵn Sàng Triển Khai (Implementation Readiness)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
 > **Tài liệu:** Tiêu Chuẩn Sẵn Sàng Bắt Đầu Phát Triển & Lộ Trình Triển Khai 4 Chặng  
 
 ---

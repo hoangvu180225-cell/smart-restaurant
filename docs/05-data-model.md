@@ -1,7 +1,7 @@
 # 05 — Mô Hình Dữ Liệu & Máy Trạng Thái Nghiệp Vụ (Data Model & State Machines)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
 > **Tài liệu:** Lược Đồ Dữ Liệu Thực Thể & Các Máy Trạng Thái Tự Động Hóa  
 
 ---
