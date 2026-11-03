@@ -49,7 +49,7 @@ SmartRestaurant là hệ sinh thái tự động hóa vận hành nhà hàng kh�
 ### 3.1 Các Hạng Mục Nằm Trong Phạm Vi (In-Scope)
 * **AI Reservation & Chatbot Assistant:** Khách trò chuyện với AI để được tư vấn thực đơn, chọn khung giờ lý tưởng và đăng ký vị trí ưu tiên mềm (Soft Preference).
 * **AI Table Allocation Engine:** Thuật toán tối ưu hóa phân bổ bàn tự động dựa trên quy mô nhóm khách, tỷ lệ lấp đầy sàn và giảm thiểu khoảng trống công suất; tự động xuất thông báo bàn chính thức kèm mã **Host OTP**.
-* **Scan-to-Order với Host OTP Security:** Khách đến bàn quét mã QR, nhập Host OTP để mở phiên; hỗ trợ nhiều thiết bị cùng bàn tham gia Giỏ hàng chung (Group Cart), duy nhất Host có quyền chốt gửi bếp.
+* **Scan-to-Order với Host OTP Security:** Bất kỳ ai quét mã QR tại bàn đều xem ngay Menu và Order List mở mà không cần OTP; các thành viên cùng bàn tự do tham gia Giỏ hàng chung (Group Cart), duy nhất Chủ bàn giữ Host OTP mới có quyền chốt duyệt gửi đơn xuống bếp.
 * **Theo dõi vòng đời món & Khách tự hủy món:** Khách theo dõi tiến độ món trực tiếp (`PENDING` $\rightarrow$ `COOKING` $\rightarrow$ `READY`); khách có quyền tự hủy món ngay lập tức khi món còn ở `PENDING`.
 * **Kitchen Display System (KDS):** Màn hình trạm bếp 1-chạm cho đầu bếp nhận order, chuyển món sang `COOKING` (khóa nút tự hủy của khách) và báo `READY` để lên món.
 * **Pay-at-Table & Auto Receipt:** Khách tự kiểm tra bảng kê điện tử tại bàn, tự động cấn trừ 100% tiền cọc đã đóng, thanh toán qua mã VietQR động/Cổng thanh toán và nhận e-receipt.
@@ -69,7 +69,7 @@ SmartRestaurant là hệ sinh thái tự động hóa vận hành nhà hàng kh�
 
 | Tác Nhân | Thiết Bị Truy Cập | Vai Trò & Hành Vi Chính Trong Hệ Thống |
 | :--- | :--- | :--- |
-| **Khách Hàng (Customer / Guest)** | Smartphone cá nhân | Chat với AI tư vấn, đặt bàn & cọc VietQR, quét QR tại bàn mở phiên bằng OTP, thêm món vào Giỏ hàng chung, tự hủy món `PENDING`, bấm chuông gọi phục vụ, tự thanh toán tại bàn. |
+| **Khách Hàng (Customer / Guest)** | Smartphone cá nhân | Chat với AI tư vấn, đặt bàn & cọc VietQR, quét QR xem ngay Menu & Order List mở, cùng chọn món vào Giỏ hàng chung, tự hủy món `PENDING`, bấm chuông gọi phục vụ, tự thanh toán tại bàn. |
 | **Chủ Bàn (Host Customer)** | Smartphone cá nhân | Người trực tiếp đặt bàn, nắm giữ mã Host OTP, có quyền duyệt và bấm gửi đơn từ Giỏ hàng chung xuống bếp. |
 | **Đầu Bếp (Kitchen / Bar Chef)** | Tablet chuyên dụng trạm bếp (KDS) | Tiếp nhận thẻ order, chạm 1-chạm xác nhận nấu (`COOKING`), chạm hoàn thành (`READY`) để báo bồi bàn ra món. |
 | **Nhân Viên Phục Vụ (Staff Concierge)** | Smartphone / Tablet mini | Tiếp nhận thông báo gọi phục vụ thông minh, hỗ trợ khách lớn tuổi order hộ, can thiệp xử lý hủy món đang nấu, xác nhận hoàn tất dọn bàn `DIRTY` $\rightarrow$ `AVAILABLE`. |

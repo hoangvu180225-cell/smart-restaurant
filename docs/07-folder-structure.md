@@ -36,6 +36,7 @@ restaurant-manager/
 │   ├── 07-folder-structure.md            # Tài liệu cấu trúc thư mục này
 │   ├── 08-invest-requirements.md         # 21 User Stories chuẩn Agile INVEST
 │   ├── 09-step-7-readiness.md            # Kế hoạch bàn giao & Lộ trình 4 chặng
+│   ├── 10-detailed-design.md             # Thiết kế chi tiết lớp & sơ đồ tuần tự (Class & Sequence)
 │   ├── DATABASE.md                       # Từ điển dữ liệu CSDL PostgreSQL 16 & Triggers
 │   └── mindmap.png                       # Sơ đồ tư duy sản phẩm tổng quan
 │

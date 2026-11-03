@@ -12,7 +12,7 @@ Trước khi bắt đầu giai đoạn phát triển mã nguồn production, to�
 
 * [x] **Yêu cầu nghiệp vụ & Use Cases:** 21 Ca sử dụng bao phủ trọn vẹn luồng tự động hóa từ AI Chatbot, AI Table Allocation, Scan-to-Order, KDS trạm bếp đến Pay-at-table.
 * [x] **Trực quan hóa giao diện & Luồng UX:** Sơ đồ kiến trúc thông tin phân chia rõ ràng 5 phân hệ (Web 1-page khách, Web App gọi món tại bàn, KDS trạm bếp, Staff Concierge, Manager Console).
-* [x] **Lược đồ dữ liệu & Database Triggers:** 13 bảng dữ liệu quan hệ (bao gồm `table_sessions`, `service_calls`), 10 ENUM types, và các Trigger PostgreSQL kiểm soát ràng buộc hủy món và lưu log kiểm toán bất biến.
+* [x] **Lược đồ dữ liệu & Database Triggers:** 13 bảng dữ liệu quan hệ (bao gồm `table_sessions`, `service_calls`), 10 ENUM types, và bộ 4 Trigger PostgreSQL kiểm soát ràng buộc hủy món, tự chuyển bàn DIRTY sau thanh toán và lưu log kiểm toán bất biến.
 * [x] **Hợp đồng API & Giao thức thời gian thực:** Đặc tả RESTful APIs kết hợp WebSocket/SSE phục vụ đồng bộ giỏ hàng nhóm và trạng thái món ăn KDS.
 * [x] **Mô hình bảo mật phiên bàn:** Thiết kế cơ chế Host OTP chống order trộm và phân định quyền hạn rõ ràng giữa GUEST và STAFF.
 
@@ -37,7 +37,7 @@ gantt
     AI Table Allocation Engine & Cron phạt No-Show   :c2_ai, after c2_dep, 4d
 
     section Chặng 3: Scan-to-Order & KDS Trạm Bếp
-    Quét QR mở phiên, Xác thực OTP & Walk-in Check-in:c3_qr, after c2_ai, 3d
+    Quét QR xem Menu mở & Host OTP chốt đơn:c3_qr, after c2_ai, 3d
     Giỏ hàng nhóm (Group Cart) & Host duyệt gửi bếp :c3_cart, after c3_qr, 3d
     KDS trạm bếp 1-chạm & Quy tắc hủy món phân tầng :c3_kds, after c3_cart, 3d
 
@@ -49,7 +49,7 @@ gantt
 
 ### Chặng 1: Nền Tảng Cơ Sở Dữ Liệu, Host OTP & Sơ Đồ Mặt Bằng 2D
 * Khởi tạo cơ sở dữ liệu PostgreSQL 16 với 13 bảng quan hệ và 10 ENUMs.
-* Cài đặt Database Triggers: kiểm soát ràng buộc hủy món (`fn_check_item_cancellation_permission`) và ghi vết kiểm toán bất biến (`fn_audit_order_item_cancellation`).
+* Cài đặt bộ 4 Database Triggers: kiểm soát ràng buộc hủy món (`fn_check_item_cancellation_permission`), ghi vết kiểm toán bất biến (`fn_audit_order_item_cancellation`), bảo vệ bất biến `audit_logs` (`fn_prevent_audit_log_modification`) và tự động chuyển bàn sang DIRTY sau khi thanh toán (`fn_set_table_dirty_after_payment`).
 * Phát triển component Sơ đồ mặt bằng kiến trúc 2D hiển thị trực quan 4 màu trạng thái bàn.
 
 ### Chặng 2: Cổng Khách Hàng AI, Đặt Bàn & Bộ Não Xếp Chỗ Tự Động
@@ -59,7 +59,7 @@ gantt
 * Cài đặt tiến trình Cron Worker tự động phạt cọc và nhả bàn khi khách No-Show quá 20 phút.
 
 ### Chặng 3: Scan-to-Order, Giỏ Hàng Nhóm & KDS Trạm Bếp
-* Phát triển giao diện Web App tại bàn: quét mã QR, xác thực Host OTP (và luồng Check-in nhanh cho khách vãng lai).
+* Phát triển giao diện Web App tại bàn: quét mã QR xem ngay Menu & Order List mở, xác thực Host OTP khi chốt đơn gửi bếp (và luồng Check-in nhanh cho khách vãng lai).
 * Xây dựng cơ chế **Giỏ Hàng Nhóm Thời Gian Thực (Collaborative Group Cart)** qua WebSocket.
 * Xây dựng màn hình trạm bếp **KDS 1-chạm**: đầu bếp chạm 1 để chuyển `COOKING` (tự động khóa nút hủy của khách) và chạm 2 để chuyển `READY`.
 * Triển khai tính năng khách tự bấm hủy món khi đang ở trạng thái `PENDING`.

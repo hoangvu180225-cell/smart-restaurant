@@ -34,17 +34,17 @@
 
 ---
 
-## 3. AC-03: Quét QR Tại Bàn & Xác Thực Host OTP Bảo Mật
+## 3. AC-03: Quét QR Xem Menu Mở & Bảo Mật Chốt Đơn Bằng Host OTP
 
-* **Kịch bản 1: Chủ bàn (Host) quét QR và nhập đúng Host OTP**
-  * **Given:** Bàn `T1-04` đang ở trạng thái 🟡 `RESERVED` dành cho khách `BK-8921`.
-  * **When:** Khách đến bàn, dùng camera quét mã QR trên bàn và nhập đúng mã Host OTP `7294`.
-  * **Then:** Hệ thống tạo bản ghi `table_sessions` với trạng thái `ACTIVE`, chuyển bàn trên sơ đồ 2D sang màu đỏ 🔴 `OCCUPIED`, và mở giao diện Giỏ Hàng Nhóm.
+* **Kịch bản 1: Bất kỳ ai quét QR đều xem ngay Menu và Order List mở**
+  * **Given:** Bàn `T1-04` đang ở trạng thái 🟡 `RESERVED` hoặc 🔴 `OCCUPIED`.
+  * **When:** Bất kỳ ai tại bàn (chủ bàn, bạn bè đến sớm/đến muộn) dùng camera quét mã QR dán trên bàn ăn.
+  * **Then:** Hệ thống mở ngay giao diện Thực đơn đầy đủ và Danh sách món đang gọi của bàn (Order List) theo thời gian thực mà **KHÔNG CẦN BẤT KỲ MẬT KHẨU HAY OTP NÀO**.
 
-* **Kịch bản 2: Người lạ hoặc khách bàn bên quét trộm QR mà không có OTP**
-  * **Given:** Bàn `T1-04` đang mở phiên hoặc đang chờ khách.
-  * **When:** Một người dùng khác quét mã QR của bàn `T1-04` nhưng nhập sai OTP quá 3 lần.
-  * **Then:** Hệ thống khóa quyền truy cập của thiết bị đó trong 15 phút, hiển thị thông báo lỗi `401 Unauthorized: Mã OTP bàn không chính xác` và không cho phép xem/thêm món.
+* **Kịch bản 2: Bảo mật chốt đơn gửi bếp bằng Host OTP (Submit Order Gating)**
+  * **Given:** Các thành viên tại bàn đã cùng nhau thêm các món nháp vào Giỏ hàng nhóm chung.
+  * **When:** Người dùng bấm nút "Chốt Đơn & Gửi Bếp".
+  * **Then:** Hệ thống yêu cầu nhập mã **Host OTP (4 số bí mật)**. Duy nhất khi nhập đúng Host OTP, các món mới được ghi nhận vào `order_items` và bắn thẳng xuống màn hình KDS trạm bếp. Nếu nhập sai OTP quá 3 lần, hệ thống tạm khóa tính năng gửi bếp trên thiết bị đó trong 15 phút, nhưng người dùng vẫn được tiếp tục xem Menu và Order List.
 
 ---
 

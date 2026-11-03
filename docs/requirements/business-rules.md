@@ -1,7 +1,7 @@
 # Quy Tắc Nghiệp Vụ Cốt Lõi (Business Rules)
 
 > **Dự án:** SmartRestaurant — Hệ Thống Tự Động Hóa Vận Hành Đặt Bàn AI, QR Self-Ordering & POS Di Động  
-> **Phiên bản:** 2.0.0 — Full Automation & AI-Driven Architecture  
+> **Phiên bản:** 1.0.0 — Full Automation & AI-Driven Architecture  
 > **Tài liệu:** Bảng Tổng Hợp Quy Tắc Nghiệp Vụ Vận Hành Tự Động Hóa Khép Kín  
 
 ---

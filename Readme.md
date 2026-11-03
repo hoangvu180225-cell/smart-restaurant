@@ -12,8 +12,9 @@ Tập yêu cầu định nghĩa các mục tiêu SmartRestaurant cần đạt đ
 
 1. **Đặt bàn thủ công:**  
    Gây khó khăn và quá tải cho quản lý trong việc theo dõi, sắp xếp lịch đặt và kiểm soát lượng khách, đặc biệt là vào những khung giờ cao điểm đông khách.
-2. **Gọi món chậm trễ và sai lệch:**  
-   Quy trình ghi order bằng giấy khiến nhân viên mất nhiều thời gian di chuyển, đồng thời làm chậm quá trình đồng bộ thông tin đơn hàng xuống bộ phận bếp, ảnh hưởng trực tiếp đến tốc độ lên món cho thực khách.
+2. **Order tốn thời gian:**  
+   Nhân viên phải di chuyển đến từng bàn để tiếp nhận yêu cầu gọi món. Khi nhà hàng đông khách, thời gian chờ tăng và hiệu suất phục vụ giảm.
+   
 3. **Quản lý phân tán và thiếu đồng bộ:**  
    Thiếu dữ liệu thời gian thực về trạng thái bàn. Quản lý ca không nắm bắt được tức thời tình trạng bàn nào đang có khách, bàn nào sắp đến giờ đặt hoặc đang chờ dọn vệ sinh, làm giảm tốc độ xoay vòng lượt khách tiếp theo.
 
@@ -193,43 +194,64 @@ journey
 
 ### 2.3 Bộ Sưu Tập Nguyên Mẫu Giao Diện (UI Prototype Gallery)
 
-> [!TIP]
-> Bạn có thể cập nhật các ảnh chụp màn hình hoặc mockup Figma thực tế vào các khung hiển thị bên dưới. Hệ thống đã cấu hình sẵn đường dẫn tương thích với thư mục `docs/images/`.
+Hệ sinh thái giao diện trực quan của SmartRestaurant được thiết kế theo phong cách Contemporary Luxury tối giản, sang trọng và tối ưu trải nghiệm tương tác tự phục vụ:
 
-#### 📱 1. Cổng Khách Hàng, Đặt Bàn & AI Chatbot (Customer Portal)
-Giao diện đặt bàn trực tuyến tích hợp AI tư vấn khẩu vị, lựa chọn vị trí ưu tiên mềm và sinh vé điện tử `BK-xxxx`:
+#### 📱 1. Cổng Khách Hàng & Đặt Bàn Trực Tuyến (Customer Portal)
+Khám phá thực đơn, không gian phòng, đăng ký vị trí ưu tiên mềm và tích hợp hội viên:
 
-![Giao diện Trang chủ & Đặt bàn](./docs/images/HomePage.png)
-*Hình 2.1: Trang chủ và cổng đặt bàn tự động SmartRestaurant.*
+![Trang Chủ Cổng Khách Hàng](./docs/images/Customer/1.%20Home.png)
+*Hình 2.1: Trang chủ Contemporary Luxury của Cổng khách hàng SmartRestaurant.*
 
-![Phiếu Đặt Bàn & Xác Thực](./docs/images/Self_book.png)
-*Hình 2.2: Phiếu đặt bàn tự phục vụ và xác nhận thông tin.*
+![Thực Đơn Tinh Tuyển](./docs/images/Customer/2.%20Menu.png)
+*Hình 2.2: Thực đơn tinh hoa phân loại danh mục theo trạm chế biến.*
 
----
+![Không Gian Kiến Trúc Phòng Bàn](./docs/images/Customer/3.%20Spaces.png)
+*Hình 2.3: Không gian kiến trúc (Sảnh Chính, Sân Vườn, Phòng VIP) phục vụ chọn vị trí ưu tiên mềm.*
 
-#### 🛎️ 2. Trợ Lý Phục Vụ Sàn Di Động (Staff Concierge & Mobile POS)
-Ứng dụng di động dành cho nhân viên phục vụ nhận cảnh báo chuông gọi thông minh, hỗ trợ gọi món và xác nhận dọn dẹp bàn `DIRTY`:
+![Đặt Bàn & Vé Điện Tử](./docs/images/Customer/4.%20Booking%20&%20Membership.png)
+*Hình 2.4: Giao diện Đặt bàn tự động, cọc VietQR và thông tin hội viên.*
 
-![Staff Concierge App](./docs/images/Mobile_Waiter_POS.png)
-*Hình 2.3: Giao diện Trợ lý phục vụ sàn và xác nhận trạng thái bàn.*
-
----
-
-#### 📊 3. Bảng Điều Hành Quản Lý & Dashboard KPI (Manager Console)
-Hệ thống giám sát sơ đồ mặt bằng 2D thời gian thực và đo lường các chỉ số vận hành tự động hóa:
-
-![Executive Dashboard](./docs/images/Dashboard.png)
-*Hình 2.4: Bảng điều hành quản lý doanh thu, sơ đồ bàn và tỷ lệ tự phục vụ.*
+![Đăng Nhập Khách Hàng & Nhân Sự](./docs/images/Customer/5.%20Login.png)
+*Hình 2.5: Màn hình Đăng nhập bảo mật phiên làm việc.*
 
 ---
 
-#### 🍳 4. Màn Hình Trạm Bếp KDS & Gọi Món Tại Bàn (KDS & Scan-to-Order)
-*(Mục chờ ảnh bổ sung: Chèn ảnh giao diện Gọi món nhóm qua QR hoặc Trạm bếp KDS vào bên dưới)*
+#### 🍽️ 2. Trải Nghiệm Gọi Món & Thanh Toán Tại Bàn (Dine-in Scan-to-Order & Pay-at-Table)
+Khách quét QR xem menu và order list mở, giỏ hàng nhóm, chốt gửi bếp bằng OTP và Pay-at-table:
 
-```markdown
-<!-- Dán đường dẫn ảnh Prototype KDS / Scan-to-Order tại đây: -->
-<!-- ![Màn hình Gọi món QR & KDS Bếp](./docs/images/Scan_Order_KDS.png) -->
-```
+![Digital Menu Tại Bàn](./docs/images/Customer/6.%20Digital%20Menu.png)
+*Hình 2.6: Giao diện Thực đơn số và Order List mở tại bàn sau khi quét QR.*
+
+![Chốt Đơn Gửi Bếp Bằng Host OTP](./docs/images/Customer/7.%20Send_Order_List.png)
+*Hình 2.7: Màn hình chốt đơn từ Giỏ hàng nhóm và gửi xuống trạm bếp KDS.*
+
+![Thanh Toán Tại Bàn Pay-at-Table](./docs/images/Customer/8.%20Payment.png)
+*Hình 2.8: Hóa đơn điện tử Pre-bill khấu trừ 100% tiền cọc và thanh toán VietQR động.*
+
+---
+
+#### 🛎️ 3. Trợ Lý Phục Vụ Sàn & Trạm Bếp (Staff Concierge & Kitchen KDS)
+Quản lý trạng thái bàn, tiếp nhận chuông gọi phục vụ và xử lý hủy món an toàn:
+
+![Tổng Quan Sơ Đồ Bàn Phục Vụ](./docs/images/Waiter%20&%20Kitchen/1.%20Table%20Overview.png)
+*Hình 2.9: Danh sách bàn ăn, trạng thái phục vụ và cảnh báo bàn DIRTY cần dọn.*
+
+![Chi Tiết Bàn Ăn & Gọi Phục Vụ](./docs/images/Waiter%20&%20Kitchen/2.%20Table%20Detail.png)
+*Hình 2.10: Chi tiết bàn ăn, các món đang phục vụ và tiếp nhận yêu cầu gọi phục vụ.*
+
+![Can Thiệp Hủy Món Có Lý Do](./docs/images/Waiter%20&%20Kitchen/3.%20Dish%20Cancelation.png)
+*Hình 2.11: Giao diện can thiệp hủy món đang COOKING kèm lý do giải trình bắt buộc.*
+
+---
+
+#### 📊 4. Bảng Điều Hành Quản Lý & Mặt Bằng 2D (Manager Console)
+Giám sát sơ đồ mặt bằng trực quan và theo dõi hiệu suất tự động hóa toàn diện:
+
+![Sơ Đồ Mặt Bằng Sàn 2D](./docs/images/Manager/Floor%20Plans.png)
+*Hình 2.12: Sơ đồ mặt bằng 2D thời gian thực với 4 màu trạng thái bàn.*
+
+![Tổng Quan Dashboard KPI](./docs/images/Manager/Overview.png)
+*Hình 2.13: Bảng điều hành quản lý doanh thu, tỷ lệ tự phục vụ và nhịp độ bếp.*
 
 ---
 

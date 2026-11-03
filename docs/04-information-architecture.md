@@ -29,14 +29,15 @@ graph TD
 
     subgraph C2["2. Web App Gọi Món & Thanh Toán Tại Bàn (Scan-to-Order)"]
         SO_Scan["Quét QR Code tại bàn ăn"]
-        SO_Auth["Xác thực Host OTP (hoặc Walk-in SĐT Check-in)"]
-        SO_Room["Phòng Gọi Món Chung (Collaborative Group Cart)"]
+        SO_Open["Xem Menu & Order List mở (Không cần OTP)"]
+        SO_Room["Phòng Giỏ Hàng Nhóm Realtime (Thêm món tự do)"]
+        SO_Submit["Host OTP Chốt Đơn Gửi Bếp (Submit Gated)"]
         SO_Track["Live Item Tracker: PENDING ➔ COOKING ➔ READY"]
         SO_Cancel["Nút Tự Hủy Món PENDING (Trừ bill tức thì)"]
         SO_Bell["Chuông Gọi Phục Vụ Thông Minh: Đổi món, thêm đá, dọn bàn"]
         SO_Pay["Pay-at-Table: Pre-bill trừ cọc 100% ➔ VietQR động ➔ E-Receipt"]
 
-        SO_Scan --> SO_Auth --> SO_Room --> SO_Track
+        SO_Scan --> SO_Open --> SO_Room --> SO_Submit --> SO_Track
         SO_Track --> SO_Cancel
         SO_Track --> SO_Bell
         SO_Room --> SO_Pay
@@ -89,8 +90,8 @@ graph TD
 ### 2.1 Luồng Tự Phục Vụ Của Thực Khách (The Guest Journey)
 1. **Lên Web / Chat AI:** Khách mở trang web, trò chuyện với AI Chatbot để nhận tư vấn chỗ ngồi và món đặc sắc.
 2. **Đặt bàn & Nhận OTP:** Điền form chọn vị trí ưu tiên mềm $\rightarrow$ Quét cọc VietQR (nếu $\ge 6$ người/VIP) $\rightarrow$ Nhận vé điện tử hiển thị mã **Host OTP**.
-3. **Đến quán & Quét QR bàn:** Khách vào đúng bàn do AI phân bổ, dùng camera quét QR trên bàn $\rightarrow$ Nhập Host OTP $\rightarrow$ Mở phòng gọi món.
-4. **Chọn món cùng nhóm:** Các thành viên trong bàn quét QR cùng nhập OTP để thêm món vào giỏ hàng chung; Host bấm nút "Gửi Bếp".
+3. **Đến quán & Quét QR bàn:** Bất kỳ ai tại bàn quét mã QR đều xem ngay Thực đơn và Danh sách món đang gọi của bàn theo thời gian thực mà không cần mật khẩu hay OTP.
+4. **Chọn món cùng nhóm & Host chốt đơn:** Các thành viên trong bàn tự do thêm món vào giỏ hàng chung qua WebSocket; Duy nhất Chủ bàn (người giữ mã **Host OTP**) mới có quyền nhập OTP để chốt duyệt gửi đơn xuống bếp.
 5. **Theo dõi tiến độ món:** 
    * Món đang `PENDING`: Khách bấm "Hủy món" được ngay nếu đổi ý.
    * Món chuyển `COOKING`: Nút hủy khóa lại, khách bấm "Gọi phục vụ hỗ trợ" nếu thực sự cần hủy.
