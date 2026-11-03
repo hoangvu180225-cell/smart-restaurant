@@ -98,9 +98,15 @@ Hệ thống thiết lập ranh giới quyền hạn chặt chẽ giữa 5 vai t
 
 ---
 
-## 2. Kiến Trúc Thông Tin & Giao Diện Người Dùng (5 Phân Hệ)
+## 2. Kiến Trúc Thông Tin & Trải Nghiệm Giao Diện Người Dùng (Information Architecture & UI/UX)
 
-SmartRestaurant tổ chức kiến trúc thông tin xoay quanh 5 phân hệ tương tác thời gian thực:
+SmartRestaurant tổ chức kiến trúc thông tin phân tán theo thời gian thực (Real-time Distributed IA) kết nối liền mạch 5 phân hệ vận hành. Toàn bộ trải nghiệm được thiết kế theo triết lý **Zero-Friction** (không rào cản truy cập), **Single-Source-of-Truth** (dữ liệu đồng bộ tức thì qua WebSocket), và **Automation-First** (hệ thống tự động kích hoạt thay vì chờ nhân viên thao tác thủ công).
+
+📂 **Xem chi tiết Bản đồ Kiến trúc Thông tin & Đặc tả Luồng UI/UX:** [docs/04-information-architecture.md](./docs/04-information-architecture.md)
+
+---
+
+### 2.1 Bản Đồ Kiến Trúc Thông Tin 5 Phân Hệ (Information Architecture Sitemap)
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
@@ -122,6 +128,107 @@ SmartRestaurant tổ chức kiến trúc thông tin xoay quanh 5 phân hệ tư�
 │ • Dashboard KPI     │                          │ • Hỗ trợ khách lớn tuổi order hộ      │
 │ • Audit log Trigger │                          │                                       │
 └─────────────────────┴──────────────────────────┴───────────────────────────────────────┘
+```
+
+#### Chi Tiết Chức Năng 5 Phân Hệ Vận Hành:
+
+1. **Cổng Khách Hàng & AI Chatbot (Web 1-Page):**
+   * **Hero Section & Trải Nghiệm Ẩm Thực:** Giới thiệu phong vị nhà hàng, không gian kiến trúc và văn hóa phục vụ.
+   * **AI Chatbot Drawer:** Tương tác ngôn ngữ tự nhiên, gợi ý món ăn theo sở thích thực khách, dự báo khung giờ vắng và đề xuất không gian bàn phù hợp.
+   * **Phiếu Đặt Bàn Thông Minh:** Cho phép đăng ký số lượng khách, thời gian và lựa chọn **Vị trí ưu tiên mềm (Soft Preference)** (Sảnh chính, Ban công ngoài trời, Phòng VIP).
+   * **Cổng Thanh Toán Cọc VietQR:** Tự động sinh mã VietQR động đối với bàn tiệc đông ($\ge 6$ người) hoặc phòng VIP, xác thực thanh toán qua Webhook ngân hàng.
+   * **Vé Điện Tử:** Xuất vé xác nhận đặt chỗ mã `BK-xxxx` kèm mã **Host OTP** 4 số bí mật cho chủ bàn.
+
+2. **Dine-in Web App (Scan-to-Order & Pay-at-Table):**
+   * **Quét QR Mở Menu & Order List:** Bất kỳ ai quét mã QR tại bàn đều xem được Thực đơn và Danh sách món đang gọi của bàn mà không cần mật khẩu hay đăng nhập.
+   * **Khách Vãng Lai Check-in:** Khách vào bàn trống `AVAILABLE` (trống $\ge 90$ phút) có thể quét QR kích hoạt phiên ăn tức thì chỉ bằng số điện thoại.
+   * **Giỏ Hàng Nhóm Thời Gian Thực (Collaborative Group Cart):** Mọi thành viên cùng bàn tự do chọn món, thêm ghi chú trên máy cá nhân và thấy giỏ hàng của nhau cập nhật qua WebSocket.
+   * **Host OTP Chốt Đơn Gửi Bếp:** Duy nhất chủ bàn (người giữ mã Host OTP) mới có quyền bấm duyệt chốt đơn chuyển xuống bếp, ngăn chặn triệt để hành vi quét trộm làm sai lệch bill.
+   * **Tự Hủy Món PENDING & Chuông Gọi:** Khách được quyền tự do bấm hủy món đang chờ chế biến (`PENDING`); đối với món đang nấu (`COOKING`), khách bấm chuông gọi nhân viên hỗ trợ.
+   * **Tự Thanh Toán Tại Bàn (Pay-at-Table):** Bảng kê chi phí trực tiếp khấu trừ 100% số tiền đã cọc, quét VietQR động chính xác từng đồng và nhận hóa đơn điện tử e-receipt ngay tại bàn.
+
+3. **Màn Hình Trạm Bếp KDS (Kitchen Display System):**
+   * **Phân Luồng Đơn Hàng Theo Trạm:** Tự động tách đơn về các trạm chuyên biệt (Bếp Nóng, Bếp Nguội, Quầy Bar/Pha chế).
+   * **Thao Tác 1-Chạm Siêu Tốc:**
+     * *Chạm 1:* Chuyển sang `COOKING` $\rightarrow$ Hệ thống khóa ngay quyền tự hủy của khách và đồng bộ lên màn hình khách.
+     * *Chạm 2:* Chuyển sang `READY` $\rightarrow$ Phát tín hiệu âm thanh và rung chuông báo nhân viên sàn ra món.
+   * **Báo Hết Món Tức Thì:** Đầu bếp chạm 1 nút tắt món khi hết nguyên liệu, món lập tức ẩn hoặc hiển thị "Hết hàng" trên toàn bộ thiết bị khách hàng.
+
+4. **Staff Concierge App (Trợ Lý Phục Vụ Sàn Di Động):**
+   * **Tiếp Nhận Cuộc Gọi Thông Minh:** Rung chuông cảnh báo kèm vị trí bàn và phân loại nhu cầu (thêm đá, khăn lạnh, hỗ trợ đổi món).
+   * **Can Thiệp Hủy Món Ngoại Lệ:** Xác nhận hủy món đang nấu (`COOKING`) kèm ghi chú lý do bắt buộc để đối soát nguyên vật liệu.
+   * **Xoay Vòng Bàn Nhanh Chóng:** Nhận danh sách bàn vừa thanh toán chuyển sang trạng thái ⚫ `DIRTY`; sau khi dọn sạch, nhân viên bấm nút 1-chạm để chuyển bàn về 🟢 `AVAILABLE` cho khách tiếp theo.
+
+5. **Manager & Admin Console (Bảng Điều Hành Trung Tâm):**
+   * **Sơ Đồ Mặt Bằng 2D Thời Gian Thực:** Giám sát trực quan trạng thái toàn bộ bàn ăn với 4 màu chuẩn hóa (🟢 `AVAILABLE`, 🟡 `RESERVED`, 🔴 `OCCUPIED`, ⚫ `DIRTY`) kèm số tiền tạm tính của từng bàn.
+   * **AI Allocation Monitor:** Theo dõi và can thiệp thuật toán AI phân bổ bàn tự động trước giờ hẹn.
+   * **Executive Dashboard KPI:** Biểu đồ doanh thu theo ca, thời gian trung bình ra món của bếp, và tỷ lệ khách tự phục vụ (Self-service rate).
+   * **Audit Log Bất Biến:** Bộ lọc tra cứu đối soát mọi thao tác nhạy cảm (hủy món, đổi bàn, hoàn tiền) được ghi nhận tự động từ PostgreSQL Triggers.
+
+---
+
+### 2.2 Luồng Trải Nghiệm Người Dùng Trọng Yếu (End-to-End User Journeys)
+
+```mermaid
+journey
+    title Hành Trình Trải Nghiệm Thực Khách (The Guest Journey)
+    section Đặt Bàn & Đến Quán
+      Trò chuyện với AI Chatbot tư vấn: 5: Khách hàng
+      Chọn vị trí ưu tiên & đặt chỗ: 5: Khách hàng
+      Quét VietQR cọc tự động (nếu đoàn đông): 4: Khách hàng
+      Nhận vé điện tử & mã Host OTP: 5: Khách hàng
+    section Trải Nghiệm Tại Bàn
+      Quét QR xem Menu & Order List mở: 5: Khách hàng
+      Cùng bạn bè thêm món vào Giỏ hàng nhóm: 5: Khách hàng
+      Chủ bàn nhập Host OTP chốt đơn gửi bếp: 5: Chủ bàn (Host)
+      Theo dõi tiến độ món (PENDING -> READY): 4: Khách hàng
+      Tự hủy món PENDING hoặc bấm chuông gọi: 5: Khách hàng
+    section Thanh Toán & Rời Quán
+      Xem bảng kê Pre-bill khấu trừ 100% cọc: 5: Khách hàng
+      Quét VietQR Pay-at-table tại bàn: 5: Khách hàng
+      Nhận hóa đơn điện tử e-receipt: 5: Khách hàng
+```
+
+---
+
+### 2.3 Bộ Sưu Tập Nguyên Mẫu Giao Diện (UI Prototype Gallery)
+
+> [!TIP]
+> Bạn có thể cập nhật các ảnh chụp màn hình hoặc mockup Figma thực tế vào các khung hiển thị bên dưới. Hệ thống đã cấu hình sẵn đường dẫn tương thích với thư mục `docs/images/`.
+
+#### 📱 1. Cổng Khách Hàng, Đặt Bàn & AI Chatbot (Customer Portal)
+Giao diện đặt bàn trực tuyến tích hợp AI tư vấn khẩu vị, lựa chọn vị trí ưu tiên mềm và sinh vé điện tử `BK-xxxx`:
+
+![Giao diện Trang chủ & Đặt bàn](./docs/images/HomePage.png)
+*Hình 2.1: Trang chủ và cổng đặt bàn tự động SmartRestaurant.*
+
+![Phiếu Đặt Bàn & Xác Thực](./docs/images/Self_book.png)
+*Hình 2.2: Phiếu đặt bàn tự phục vụ và xác nhận thông tin.*
+
+---
+
+#### 🛎️ 2. Trợ Lý Phục Vụ Sàn Di Động (Staff Concierge & Mobile POS)
+Ứng dụng di động dành cho nhân viên phục vụ nhận cảnh báo chuông gọi thông minh, hỗ trợ gọi món và xác nhận dọn dẹp bàn `DIRTY`:
+
+![Staff Concierge App](./docs/images/Mobile_Waiter_POS.png)
+*Hình 2.3: Giao diện Trợ lý phục vụ sàn và xác nhận trạng thái bàn.*
+
+---
+
+#### 📊 3. Bảng Điều Hành Quản Lý & Dashboard KPI (Manager Console)
+Hệ thống giám sát sơ đồ mặt bằng 2D thời gian thực và đo lường các chỉ số vận hành tự động hóa:
+
+![Executive Dashboard](./docs/images/Dashboard.png)
+*Hình 2.4: Bảng điều hành quản lý doanh thu, sơ đồ bàn và tỷ lệ tự phục vụ.*
+
+---
+
+#### 🍳 4. Màn Hình Trạm Bếp KDS & Gọi Món Tại Bàn (KDS & Scan-to-Order)
+*(Mục chờ ảnh bổ sung: Chèn ảnh giao diện Gọi món nhóm qua QR hoặc Trạm bếp KDS vào bên dưới)*
+
+```markdown
+<!-- Dán đường dẫn ảnh Prototype KDS / Scan-to-Order tại đây: -->
+<!-- ![Màn hình Gọi món QR & KDS Bếp](./docs/images/Scan_Order_KDS.png) -->
 ```
 
 ---
