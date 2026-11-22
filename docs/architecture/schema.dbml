@@ -1,6 +1,7 @@
 // =============================================================================
 // SMARTRESTAURANT — DATABASE MARKUP LANGUAGE (DBML v2)
 // Automated AI Reservation, Scan-to-Order, Kitchen KDS & Pay-at-table
+// Nguồn chuẩn: docs/DATABASE.md — 14 bảng, 11 ENUM, 4 Triggers (PostgreSQL 16)
 // =============================================================================
 
 Project SmartRestaurant {
@@ -9,7 +10,7 @@ Project SmartRestaurant {
 }
 
 // -----------------------------------------------------------------------------
-// ENUMS
+// ENUMS (11)
 // -----------------------------------------------------------------------------
 enum user_role {
   ADMIN
@@ -27,12 +28,21 @@ enum table_status {
 }
 
 enum reservation_status {
-  PENDING             [note: 'Đơn mới tạo từ Web']
-  PENDING_ALLOCATION  [note: 'Đã hoàn tất cọc VietQR, chờ AI phân bổ']
-  CONFIRMED           [note: 'AI đã gán bàn chính thức & cấp Host OTP']
-  SEATED              [note: 'Khách đã quét QR check-in vào bàn']
-  CANCELLED           [note: 'Khách tự hủy theo chính sách hoàn cọc']
+  PENDING             [note: 'Chờ nộp cọc VietQR (chỉ đơn >= 6 khách hoặc VIP)']
+  PENDING_ALLOCATION  [note: 'Đã cọc hoặc miễn cọc, chờ AI phân bổ bàn']
+  CONFIRMED           [note: 'AI đã gán bàn chính thức (T-60 phút)']
+  SEATED              [note: 'Chủ bàn đã check-in bằng Host OTP']
+  COMPLETED           [note: 'Đã thanh toán tại bàn']
+  CANCELLED           [note: 'Khách hủy hoặc quá 30 phút không nộp cọc']
   NO_SHOW             [note: 'Quá 20 phút không check-in, tự phạt cọc & nhả bàn']
+}
+
+enum deposit_status {
+  NONE
+  PENDING
+  PAID
+  REFUNDED
+  FORFEITED
 }
 
 enum session_status {
@@ -42,23 +52,29 @@ enum session_status {
 }
 
 enum order_status {
-  OPEN      [note: 'Đang mở gọi món']
-  PAID      [note: 'Đã thanh toán hóa đơn']
-  CANCELLED [note: 'Hủy phiên gọi món']
+  OPEN      [note: 'Đợt gọi món đang mở']
+  PAID      [note: 'Đã thanh toán cùng hóa đơn của phiên']
+  CANCELLED [note: 'Hủy đợt gọi món']
 }
 
 enum item_status {
   PENDING   [note: 'Đang chờ bếp nhận — Khách tự hủy được 100%']
   COOKING   [note: 'Bếp đang nấu — Khóa nút tự hủy, chỉ nhân viên hỗ trợ']
-  READY     [note: 'Bếp nấu xong — Chuông báo bồi bàn ra món']
+  READY     [note: 'Bếp nấu xong — Chuông báo nhân viên ra món']
   SERVED    [note: 'Món đã lên bàn cho khách']
   CANCELLED [note: 'Đã hủy món — Trigger ghi log kiểm toán bất biến']
+}
+
+enum kitchen_station {
+  HOT_KITCHEN
+  COLD_KITCHEN
+  BAR
 }
 
 enum actor_type {
   GUEST     [note: 'Thực khách tại bàn thao tác']
   STAFF     [note: 'Nhân viên phục vụ / Quản lý can thiệp']
-  AI_SYSTEM [note: 'Hệ thống tự động / AI Worker']
+  AI_SYSTEM [note: 'Hệ thống tự động / AI Worker / Cron']
 }
 
 enum service_call_type {
@@ -68,187 +84,204 @@ enum service_call_type {
   GENERAL_HELP        [note: 'Yêu cầu nhân viên hỗ trợ khác']
 }
 
-// -----------------------------------------------------------------------------
-// TABLES
-// -----------------------------------------------------------------------------
-Table users {
-  id bigserial [pk, increment]
-  username varchar(50) [unique, not null]
-  password_hash varchar(255) [not null]
-  full_name varchar(100) [not null]
-  phone varchar(20) [unique, not null]
-  role user_role [not null, default: 'CUSTOMER']
-  loyalty_points int [default: 0, note: 'Điểm tích lũy cho hội viên']
-  is_active boolean [default: true]
-  created_at timestamptz [default: `now()`]
-  updated_at timestamptz [default: `now()`]
-
-  Note: 'Tài khoản nhân sự và khách hàng hội viên'
+enum service_call_status {
+  PENDING
+  ACKNOWLEDGED
+  RESOLVED
 }
 
+// -----------------------------------------------------------------------------
+// TABLES (14)
+// -----------------------------------------------------------------------------
 Table branches {
-  id bigserial [pk, increment]
+  id serial [pk]
   name varchar(100) [not null]
-  address text [not null]
+  address varchar(255) [not null]
   phone varchar(20) [not null]
-  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
 
   Note: 'Chi nhánh nhà hàng'
 }
 
 Table areas {
-  id bigserial [pk, increment]
-  branch_id bigint [not null, ref: > branches.id]
-  name varchar(100) [not null, note: 'Sảnh Chính, Sân Vườn Terrace, Phòng Tiệc VIP']
-  is_vip boolean [default: false]
-  surcharge_rate numeric(5,2) [default: 0.00, note: 'Phụ thu phòng VIP tính theo % (ví dụ 10.00%)']
-  is_active boolean [default: true]
+  id serial [pk]
+  branch_id int [not null, ref: > branches.id]
+  name varchar(100) [not null, note: 'Sảnh Chính, Sân Vườn, Phòng VIP Royal']
+  code varchar(50) [not null, unique, note: 'MAIN_HALL, TERRACE, VIP_ROYAL']
+  surcharge_percent numeric(5,2) [default: 0, note: 'Phụ thu dịch vụ (VIP = 10%)']
+  description text
 
   Note: 'Khu vực / Không gian ẩm thực của nhà hàng'
 }
 
 Table tables {
-  id bigserial [pk, increment]
-  area_id bigint [not null, ref: > areas.id]
-  table_number varchar(20) [not null, note: 'T1-01, VIP-01']
-  capacity int [not null, note: 'Sức chứa tiêu chuẩn ghế ngồi']
-  coord_x int [default: 0, note: 'Tọa độ X trên sơ đồ 2D']
-  coord_y int [default: 0, note: 'Tọa độ Y trên sơ đồ 2D']
+  id serial [pk]
+  area_id int [not null, ref: > areas.id]
+  table_number varchar(20) [not null, unique, note: 'T1-04, VIP-01']
+  capacity int [not null, note: 'CHECK > 0 — 2, 4, 6, 8, 12 chỗ']
+  coord_x int [not null, note: 'Tọa độ X trên sơ đồ 2D']
+  coord_y int [not null, note: 'Tọa độ Y trên sơ đồ 2D']
   status table_status [default: 'AVAILABLE', note: 'Máy trạng thái 4 màu']
   qr_code_token varchar(64) [unique, note: 'Token bảo mật gắn trên mã QR bàn']
-  is_active boolean [default: true]
-
-  indexes {
-    (area_id, table_number) [unique]
-  }
+  updated_at timestamp [default: `now()`]
 
   Note: 'Bàn ăn và tọa độ định vị trên sơ đồ kiến trúc 2D'
 }
 
-Table reservations {
-  id bigserial [pk, increment]
-  booking_code varchar(20) [unique, not null, note: 'BK-8921']
-  customer_id bigint [null, ref: > users.id, note: 'Null nếu đặt vãng lai']
-  customer_name varchar(100) [not null]
-  customer_phone varchar(20) [not null]
-  customer_email varchar(100)
-  guest_count int [not null, note: 'Số lượng thực khách trong đoàn']
-  preferred_area_id bigint [null, ref: > areas.id, note: 'Vị trí ưu tiên mềm (Soft Preference)']
-  assigned_table_id bigint [null, ref: > tables.id, note: 'Mã bàn do AI tối ưu xếp chỗ']
-  reservation_time timestamptz [not null]
-  deposit_amount numeric(12,2) [default: 0.00, note: 'Tiền cọc giữ chỗ (Bắt buộc nếu >=6 khách hoặc VIP)']
-  host_otp varchar(6) [not null, note: 'Mã OTP bảo mật cấp cho người đặt']
-  status reservation_status [default: 'PENDING']
-  note text
-  created_at timestamptz [default: `now()`]
+Table users {
+  id serial [pk]
+  branch_id int [null, ref: > branches.id, note: 'Chi nhánh làm việc (nhân sự)']
+  username varchar(50) [not null, unique]
+  password_hash varchar(255) [not null, note: 'BCrypt']
+  full_name varchar(100) [not null]
+  phone varchar(20)
+  role user_role [not null]
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
 
-  Note: 'Phiếu đặt bàn trực tuyến: AI điều phối tối ưu và cọc VietQR tự động'
-}
-
-Table table_sessions {
-  id bigserial [pk, increment]
-  table_id bigint [not null, ref: > tables.id]
-  reservation_id bigint [null, ref: > reservations.id, note: 'Null nếu là khách vãng lai']
-  host_phone varchar(20) [not null]
-  host_otp varchar(6) [not null, note: 'Mã OTP 4 số để các thiết bị cùng bàn vào giỏ hàng chung']
-  status session_status [default: 'ACTIVE']
-  is_walkin boolean [default: false, note: 'Đánh dấu khách vãng lai check-in tự động']
-  opened_at timestamptz [default: `now()`]
-  closed_at timestamptz [null]
-
-  Note: 'Phiên gọi món tại bàn được bảo mật bằng Host OTP'
+  Note: 'Tài khoản nhân sự và khách hàng hội viên'
 }
 
 Table menu_categories {
-  id bigserial [pk, increment]
-  name varchar(100) [unique, not null]
+  id serial [pk]
+  name varchar(100) [not null]
+  slug varchar(100) [not null, unique]
   display_order int [default: 0]
+  is_active boolean [default: true]
 
   Note: 'Phân loại thực đơn: Khai vị, Món chính, Tráng miệng, Đồ uống'
 }
 
 Table menu_items {
-  id bigserial [pk, increment]
-  category_id bigint [not null, ref: > menu_categories.id]
+  id serial [pk]
+  category_id int [not null, ref: > menu_categories.id]
   name varchar(150) [not null]
-  price numeric(12,2) [not null]
-  cost_price numeric(12,2) [default: 0]
-  unit varchar(20) [default: 'Phần']
-  image_url text
   description text
-  is_available boolean [default: true]
-  deleted_at timestamptz [note: 'Soft-delete bảo toàn lịch sử hóa đơn']
+  price numeric(12,2) [not null, note: 'CHECK >= 0']
+  image_url varchar(255)
+  station kitchen_station [not null, note: 'Trạm KDS nhận món']
+  is_available boolean [default: true, note: 'Đầu bếp tắt 1 chạm khi hết hàng']
+  prep_time_minutes int [default: 15]
 
-  Note: 'Danh mục món ăn, giá niêm yết và trạng thái còn/hết hàng'
+  Note: 'Danh mục món ăn, giá niêm yết, trạm chế biến và trạng thái còn/hết hàng'
+}
+
+Table reservations {
+  id serial [pk]
+  booking_code varchar(20) [not null, unique, note: 'BK-8921']
+  customer_name varchar(100) [not null]
+  customer_phone varchar(20) [not null]
+  customer_email varchar(100)
+  guest_count int [not null, note: 'CHECK > 0']
+  reservation_time timestamp [not null]
+  preferred_area_id int [null, ref: > areas.id, note: 'Vị trí ưu tiên mềm (Soft Preference)']
+  assigned_table_id int [null, ref: > tables.id, note: 'Bàn do AI gán trước 60 phút']
+  host_otp varchar(6) [not null, note: 'Host OTP 4 số, sinh khi tạo phiếu']
+  status reservation_status [default: 'PENDING']
+  deposit_amount numeric(12,2) [default: 0]
+  deposit_status deposit_status [default: 'NONE']
+  note text
+  created_at timestamp [default: `now()`]
+
+  Note: 'Phiếu đặt bàn trực tuyến: AI điều phối tối ưu và cọc VietQR tự động'
+}
+
+Table table_sessions {
+  id serial [pk]
+  table_id int [not null, ref: > tables.id]
+  reservation_id int [null, ref: - reservations.id, note: 'Null nếu là khách vãng lai']
+  host_phone varchar(20) [not null]
+  host_otp varchar(6) [not null, note: 'Host OTP 4 số dùng để chốt đơn gửi bếp']
+  status session_status [default: 'ACTIVE']
+  is_walkin boolean [default: false]
+  opened_at timestamp [default: `now()`]
+  closed_at timestamp [null]
+
+  Note: 'Phiên khách ngồi ăn tại bàn; xem menu tự do, chốt đơn bằng Host OTP'
 }
 
 Table orders {
-  id bigserial [pk, increment]
-  session_id bigint [not null, ref: > table_sessions.id]
-  table_id bigint [not null, ref: > tables.id]
+  id serial [pk]
+  session_id int [not null, ref: > table_sessions.id]
+  order_number varchar(30) [not null, unique, note: 'ORD-T04-01']
   status order_status [default: 'OPEN']
-  opened_at timestamptz [default: `now()`]
-  closed_at timestamptz [null]
+  notes text
+  created_at timestamp [default: `now()`, note: 'Thời điểm Host chốt gửi bếp']
 
-  Note: 'Đơn order của phiên bàn ăn'
+  Note: 'Một đợt gọi món (một lần Host chốt đơn) trong phiên'
 }
 
 Table order_items {
-  id bigserial [pk, increment]
-  order_id bigint [not null, ref: > orders.id]
-  menu_item_id bigint [not null, ref: > menu_items.id]
-  quantity int [not null]
-  price numeric(12,2) [not null]
-  taste_notes text [note: 'Khẩu vị gửi bếp: không hành, ít cay']
-  status item_status [default: 'PENDING', note: 'PENDING -> COOKING -> READY -> SERVED']
-  cancel_reason text [null, note: 'Lý do bắt buộc khi hủy món']
+  id serial [pk]
+  order_id int [not null, ref: > orders.id]
+  menu_item_id int [not null, ref: > menu_items.id]
+  quantity int [not null, note: 'CHECK > 0']
+  unit_price numeric(12,2) [not null, note: 'Đơn giá tại thời điểm chốt đơn']
+  item_notes varchar(255) [note: 'Ít cay, không hành, dị ứng hạt']
+  item_status item_status [default: 'PENDING']
+  cancel_reason text [null, note: 'Bắt buộc khi hủy']
   cancelled_by_actor actor_type [null, note: 'GUEST hoặc STAFF']
-  cancelled_by_id varchar(50) [null]
-  created_at timestamptz [default: `now()`]
-  updated_at timestamptz [default: `now()`]
+  cancelled_by_id varchar(50) [null, note: 'ID nhân viên hoặc SĐT khách']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
 
-  Note: 'Chi tiết từng món ăn trong phiên; kiểm soát phân quyền hủy và gắn Trigger kiểm toán'
+  Note: 'Chi tiết từng món; gắn Trigger kiểm soát quyền hủy và ghi kiểm toán'
 }
 
 Table service_calls {
-  id bigserial [pk, increment]
-  session_id bigint [not null, ref: > table_sessions.id]
-  table_id bigint [not null, ref: > tables.id]
+  id serial [pk]
+  session_id int [not null, ref: > table_sessions.id]
+  table_id int [not null, ref: > tables.id]
   call_type service_call_type [not null]
-  details text [null]
-  status varchar(20) [default: 'PENDING', note: 'PENDING, ACKNOWLEDGED, RESOLVED']
-  created_at timestamptz [default: `now()`]
-  resolved_by bigint [null, ref: > users.id]
+  details text
+  status service_call_status [default: 'PENDING']
+  created_at timestamp [default: `now()`]
+  resolved_by int [null, ref: > users.id]
+  resolved_at timestamp [null]
 
   Note: 'Chuông gọi phục vụ thông minh từ điện thoại của khách hàng'
 }
 
 Table invoices {
-  id bigserial [pk, increment]
-  order_id bigint [unique, not null, ref: - orders.id]
-  session_id bigint [not null, ref: > table_sessions.id]
-  subtotal_amount numeric(12,2) [not null, note: 'Tổng tiền món']
-  vip_surcharge numeric(12,2) [default: 0.00, note: 'Phụ thu phòng VIP']
-  deposit_deducted numeric(12,2) [default: 0.00, note: 'Tiền cọc đã cấn trừ 100%']
-  discount_amount numeric(12,2) [default: 0.00]
-  tax_vat numeric(12,2) [default: 0.00, note: 'Thuế VAT 8%']
-  final_amount numeric(12,2) [not null, note: 'Tổng tiền thực thu cuối cùng']
-  payment_method varchar(50) [default: 'VIETQR', note: 'VIETQR, CARD, CASH']
-  paid_at timestamptz [default: `now()`]
+  id serial [pk]
+  session_id int [not null, unique, ref: - table_sessions.id, note: 'Mỗi phiên 1 hóa đơn chung, mở khi chủ bàn nhập Host OTP, cộng dồn mỗi lần gửi bếp']
+  invoice_number varchar(30) [not null, unique, note: 'INV-20261103-004']
+  subtotal numeric(12,2) [not null, default: 0, note: 'Tổng tiền món đã gửi bếp (trừ món CANCELLED), tính lại mỗi lần gửi bếp / hủy món']
+  surcharge_amount numeric(12,2) [default: 0, note: 'Subtotal × surcharge_percent']
+  vat_rate numeric(4,2) [default: 0.08]
+  vat_amount numeric(12,2) [not null, note: '(Subtotal + Surcharge) × vat_rate']
+  deposit_deducted numeric(12,2) [default: 0, note: 'Khấu trừ 100% cọc']
+  total_amount numeric(12,2) [not null, note: 'Subtotal + Surcharge + VAT − Deposit, tối thiểu 0']
+  payment_method varchar(20) [default: 'VIETQR', note: 'VIETQR, CASH, CARD']
+  payment_status varchar(20) [default: 'OPEN', note: 'OPEN -> AWAITING_PAYMENT -> PAID; REFUNDED']
+  vietqr_reference varchar(100)
+  paid_at timestamp [null]
+  created_at timestamp [default: `now()`, note: 'Thời điểm mở hóa đơn']
+  updated_at timestamp [default: `now()`]
 
-  Note: 'Hóa đơn thanh toán tại bàn (Pay-at-table) đối soát cọc tự động'
+  Note: 'Hóa đơn chung của phiên bàn: mở khi check-in, cộng dồn khi gọi thêm, chốt khi Pay-at-table'
 }
 
 Table audit_logs {
-  id bigserial [pk, increment]
-  action varchar(50) [not null, note: 'CANCEL_ITEM_PENDING, CANCEL_ITEM_COOKING, PAY_AT_TABLE']
-  actor_type actor_type [not null, note: 'GUEST, STAFF, AI_SYSTEM']
+  id serial [pk]
+  action varchar(50) [not null, note: 'CANCEL_ITEM_PENDING, CANCEL_ITEM_COOKING, PAY_AT_TABLE, NO_SHOW_FORFEIT, DEPOSIT_REFUND, TABLE_TRANSFER, CONFIG_CHANGE']
+  actor_type actor_type [not null]
   actor_id varchar(50) [not null]
-  session_id bigint [null, ref: > table_sessions.id]
-  old_data jsonb [note: 'Trạng thái dữ liệu trước khi thay đổi']
-  new_data jsonb [note: 'Trạng thái dữ liệu sau khi thay đổi']
-  reason text [note: 'Lý do bắt buộc cho thao tác nhạy cảm']
-  created_at timestamptz [default: `now()`]
+  session_id int [null, ref: > table_sessions.id]
+  old_values jsonb
+  new_values jsonb
+  reason text [not null]
+  created_at timestamp [default: `now()`]
 
-  Note: 'Bảng nhật ký kiểm toán bất biến (Chỉ cho phép INSERT/SELECT) phục vụ chống gian lận'
+  Note: 'Nhật ký kiểm toán bất biến (chỉ INSERT/SELECT) phục vụ chống gian lận'
+}
+
+Table system_settings {
+  key varchar(50) [pk, note: 'DEPOSIT_AMOUNT, AI_ALLOCATION_LEAD_MIN, NO_SHOW_RELEASE_MIN, VAT_RATE...']
+  value varchar(100) [not null]
+  description text
+  updated_by int [null, ref: > users.id]
+  updated_at timestamp [default: `now()`]
+
+  Note: 'Tham số cấu hình vận hành do Admin quản trị (UC21)'
 }

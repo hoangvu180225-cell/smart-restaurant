@@ -12,8 +12,8 @@ Trước khi bắt đầu giai đoạn phát triển mã nguồn production, to�
 
 * [x] **Yêu cầu nghiệp vụ & Use Cases:** 21 Ca sử dụng bao phủ trọn vẹn luồng tự động hóa từ AI Chatbot, AI Table Allocation, Scan-to-Order, KDS trạm bếp đến Pay-at-table.
 * [x] **Trực quan hóa giao diện & Luồng UX:** Sơ đồ kiến trúc thông tin phân chia rõ ràng 5 phân hệ (Web 1-page khách, Web App gọi món tại bàn, KDS trạm bếp, Staff Concierge, Manager Console).
-* [x] **Lược đồ dữ liệu & Database Triggers:** 13 bảng dữ liệu quan hệ (bao gồm `table_sessions`, `service_calls`), 10 ENUM types, và bộ 4 Trigger PostgreSQL kiểm soát ràng buộc hủy món, tự chuyển bàn DIRTY sau thanh toán và lưu log kiểm toán bất biến.
-* [x] **Hợp đồng API & Giao thức thời gian thực:** Đặc tả RESTful APIs kết hợp WebSocket/SSE phục vụ đồng bộ giỏ hàng nhóm và trạng thái món ăn KDS.
+* [x] **Lược đồ dữ liệu & Database Triggers:** 14 bảng dữ liệu quan hệ (bao gồm `table_sessions`, `service_calls`, `system_settings`), 11 ENUM types, và bộ 4 Trigger PostgreSQL kiểm soát ràng buộc hủy món, tự chuyển bàn DIRTY sau thanh toán và lưu log kiểm toán bất biến.
+* [x] **Hợp đồng API & Giao thức thời gian thực:** Đặc tả 35 RESTful endpoints (`docs/api/openapi.yaml`) kết hợp Socket.io phục vụ đồng bộ giỏ hàng nhóm và trạng thái món ăn KDS.
 * [x] **Mô hình bảo mật phiên bàn:** Thiết kế cơ chế Host OTP chống order trộm và phân định quyền hạn rõ ràng giữa GUEST và STAFF.
 
 ---
@@ -48,7 +48,7 @@ gantt
 ```
 
 ### Chặng 1: Nền Tảng Cơ Sở Dữ Liệu, Host OTP & Sơ Đồ Mặt Bằng 2D
-* Khởi tạo cơ sở dữ liệu PostgreSQL 16 với 13 bảng quan hệ và 10 ENUMs.
+* Khởi tạo cơ sở dữ liệu PostgreSQL 16 với 14 bảng quan hệ và 11 ENUMs.
 * Cài đặt bộ 4 Database Triggers: kiểm soát ràng buộc hủy món (`fn_check_item_cancellation_permission`), ghi vết kiểm toán bất biến (`fn_audit_order_item_cancellation`), bảo vệ bất biến `audit_logs` (`fn_prevent_audit_log_modification`) và tự động chuyển bàn sang DIRTY sau khi thanh toán (`fn_set_table_dirty_after_payment`).
 * Phát triển component Sơ đồ mặt bằng kiến trúc 2D hiển thị trực quan 4 màu trạng thái bàn.
 
@@ -78,5 +78,5 @@ Một tính năng chỉ được đánh giá là hoàn thành khi thỏa mãn:
 1. Mã nguồn tuân thủ coding conventions, không phát sinh cảnh báo lint hay lỗi console.
 2. Tất cả endpoints thỏa mãn hợp đồng đặc tả API và có mã phản hồi chuẩn hóa.
 3. Cơ chế kiểm soát quyền hủy món được bảo vệ 2 lớp: Client UI chặn bấm và Database Trigger chặn ở tầng CSDL.
-4. Mọi thao tác hủy món, hoàn tiền, gọi phục vụ, thanh toán đều được lưu vết bất biến trong bảng `audit_logs`.
+4. Mọi thao tác hủy món, phạt/hoàn cọc, chuyển bàn, thanh toán và đổi cấu hình đều được lưu vết bất biến trong bảng `audit_logs`; yêu cầu gọi phục vụ được lưu trong `service_calls`.
 5. Giao diện Web App tương thích mượt mà trên trình duyệt di động iOS Safari & Android Chrome mà không cần cài đặt ứng dụng.

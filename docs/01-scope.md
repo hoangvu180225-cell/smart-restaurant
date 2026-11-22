@@ -53,7 +53,7 @@ SmartRestaurant là hệ sinh thái tự động hóa vận hành nhà hàng kh�
 * **Theo dõi vòng đời món & Khách tự hủy món:** Khách theo dõi tiến độ món trực tiếp (`PENDING` $\rightarrow$ `COOKING` $\rightarrow$ `READY`); khách có quyền tự hủy món ngay lập tức khi món còn ở `PENDING`.
 * **Kitchen Display System (KDS):** Màn hình trạm bếp 1-chạm cho đầu bếp nhận order, chuyển món sang `COOKING` (khóa nút tự hủy của khách) và báo `READY` để lên món.
 * **Pay-at-Table & Auto Receipt:** Khách tự kiểm tra bảng kê điện tử tại bàn, tự động cấn trừ 100% tiền cọc đã đóng, thanh toán qua mã VietQR động/Cổng thanh toán và nhận e-receipt.
-* **Walk-in Instant Check-in:** Khách vãng lai quét QR tại bàn trống `AVAILABLE` để nhận OTP và mở phiên tức thì nếu bàn không vướng lịch đặt trước.
+* **Walk-in Instant Check-in:** Khách vãng lai quét QR tại bàn trống `AVAILABLE` để nhận Host OTP và mở phiên tức thì nếu bàn không vướng lịch đặt trong 90 phút tới.
 * **Auto-Release on No-Show:** Tiến trình tự động cảnh báo sau 15 phút trễ hẹn và tự động phạt cọc, giải phóng bàn sau 20 phút vắng mặt.
 * **Staff Concierge App:** Ứng dụng hỗ trợ nhân viên nhận cuộc gọi phục vụ thông minh, can thiệp hỗ trợ hủy món đang nấu, và nhận lệnh dọn bàn `DIRTY`.
 * **Executive Dashboard & Immutable Audit Trail:** Dashboard theo dõi doanh thu, tỷ lệ tự phục vụ; PostgreSQL Trigger ghi vết kiểm toán bất biến cho mọi hành động của Nhân viên lẫn Khách hàng.

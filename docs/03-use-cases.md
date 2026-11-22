@@ -23,11 +23,11 @@
 | Mã UC | Tên Ca Sử Dụng | Miền Chức Năng | Tác Nhân Chính | Điều Kiện Tiên Quyết | Kết Quả Đạt Được |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **UC01** | Trò chuyện với Chatbot AI tư vấn | Đặt bàn & AI | Khách hàng | Truy cập Cổng đặt bàn 1-Page | Nhận gợi ý set menu, khung giờ vắng và vị trí phòng phù hợp |
-| **UC02** | Đặt bàn & Đăng ký vị trí ưu tiên mềm | Đặt bàn & AI | Khách hàng | Chọn được ngày, giờ, số khách | Sinh phiếu đặt bàn `BK-xxxx` trạng thái `PENDING` |
+| **UC02** | Đặt bàn & Đăng ký vị trí ưu tiên mềm | Đặt bàn & AI | Khách hàng | Chọn được ngày, giờ, số khách | Sinh phiếu `BK-xxxx` kèm Host OTP; trạng thái `PENDING` (cần cọc) hoặc `PENDING_ALLOCATION` (miễn cọc) |
 | **UC03** | Thanh toán cọc tự động qua VietQR | Đặt bàn & AI | Khách hàng | Đặt đoàn $\ge 6$ người hoặc phòng VIP | Quét VietQR cọc 500k, đơn chuyển sang `PENDING_ALLOCATION` |
-| **UC04** | AI Tối ưu hóa & Phân bổ bàn tự động | Bộ não AI | AI Allocation Engine | Đến mốc 60 phút trước giờ hẹn | Tối ưu xếp chỗ, chốt mã bàn và bắn SMS/Email kèm mã **Host OTP** |
+| **UC04** | AI Tối ưu hóa & Phân bổ bàn tự động | Bộ não AI | AI Allocation Engine | Đến mốc 60 phút trước giờ hẹn | Tối ưu xếp chỗ, chốt mã bàn (`CONFIRMED`, bàn `RESERVED`) và gửi SMS/Email mã bàn kèm nhắc lại **Host OTP** |
 | **UC05** | Quét QR xem Menu & Order List mở | Gọi món tự phục vụ | Khách hàng (Mọi người) | Quét mã QR dán trên bàn ăn | Bất kỳ ai quét QR đều xem ngay Menu và Order List của bàn mà không cần mật khẩu hay OTP |
-| **UC06** | Check-in tự động cho khách vãng lai | Gọi món tự phục vụ | Khách vãng lai | Bàn trống 🟢 `AVAILABLE` (trống $\ge 90$p) | Nhập SĐT, mở phiên tức thì và sinh OTP ngay trên web |
+| **UC06** | Check-in tự động cho khách vãng lai | Gọi món tự phục vụ | Khách vãng lai | Bàn 🟢 `AVAILABLE`, không có lịch đặt trong 90 phút tới | Nhập SĐT, mở phiên tức thì và sinh OTP ngay trên web |
 | **UC07** | Tham gia Giỏ hàng nhóm thời gian thực | Gọi món tự phục vụ | Tất cả khách cùng bàn | Đang trong cùng phiên bàn ăn | Nhiều thiết bị cùng thêm món vào giỏ hàng chung qua WebSocket mà không bị chặn |
 | **UC08** | Host chốt đơn bằng OTP & Bắn gửi bếp | Gọi món tự phục vụ | Chủ bàn (Host) | Giỏ hàng nhóm có món ăn | Duy nhất người nhập đúng **Host OTP** (hoặc Chủ bàn) mới có quyền chốt duyệt gửi đơn xuống bếp |
 | **UC09** | KDS Bếp cập nhật trạng thái món | Màn hình Bếp (KDS) | Đầu bếp (Chef) | Có thẻ món mới trên màn hình KDS | Chạm 1: `COOKING` (khóa nút tự hủy); Chạm 2: `READY` (báo ra món) |

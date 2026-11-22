@@ -58,19 +58,19 @@ Trong phương pháp phát triển phần mềm Agile/Scrum của SmartRestauran
 | **US03** | ✅ Độc lập cổng VietQR | ✅ Ngưỡng cọc tùy chỉnh | ✅ Giảm triệt để No-Show | ✅ 3 story points | ✅ 2-3 ngày | ✅ AC-02 BDD | **Ready for Dev** |
 | **US04** | ✅ Độc lập worker nền | ✅ Thuật toán chấm điểm | ✅ Tối đa 100% công suất | ✅ 5 story points | ✅ 3 ngày | ✅ AC-02 BDD | **Ready for Dev** |
 | **US05** | ✅ Độc lập xem menu mở | ✅ Layout thẻ món/danh sách | ✅ Không rào cản truy cập | ✅ 2 story points | ✅ 1 ngày | ✅ AC-03 BDD | **Ready for Dev** |
-| **US06** | ✅ Độc lập luồng vãng lai | ✅ Ngưỡng trống 90 phút | ✅ Khách vào ăn ngay | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-03 BDD | **Ready for Dev** |
-| **US07** | ✅ Độc lập WebSocket cart | ✅ Cơ chế conflict handling | ✅ Gọi món nhóm tiện lợi | ✅ 3 story points | ✅ 2 ngày | ✅ AC-04 BDD | **Ready for Dev** |
-| **US08** | ✅ Độc lập bảo mật OTP | ✅ Số lần nhập sai cho phép | ✅ Chống phá hoại giỏ hàng | ✅ 2 story points | ✅ 1 ngày | ✅ AC-04 BDD | **Ready for Dev** |
+| **US06** | ✅ Độc lập luồng vãng lai | ✅ Ngưỡng trống 90 phút | ✅ Khách vào ăn ngay | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-04 BDD | **Ready for Dev** |
+| **US07** | ✅ Độc lập WebSocket cart | ✅ Cơ chế conflict handling | ✅ Gọi món nhóm tiện lợi | ✅ 3 story points | ✅ 2 ngày | ✅ AC-09 BDD | **Ready for Dev** |
+| **US08** | ✅ Độc lập bảo mật OTP | ✅ Số lần nhập sai cho phép | ✅ Chống phá hoại giỏ hàng | ✅ 2 story points | ✅ 1 ngày | ✅ AC-03 BDD | **Ready for Dev** |
 | **US09** | ✅ Độc lập trạm KDS | ✅ Giao diện 1 chạm/quẹt | ✅ Rõ ràng nhịp độ bếp | ✅ 3 story points | ✅ 2 ngày | ✅ AC-05 BDD | **Ready for Dev** |
 | **US10** | ✅ Độc lập món PENDING | ✅ Thời gian cho phép hủy | ✅ Khách tự chủ thay đổi | ✅ 2 story points | ✅ 1 ngày | ✅ AC-05 BDD | **Ready for Dev** |
-| **US11** | ✅ Độc lập phân hệ Staff | ✅ Lý do hủy bắt buộc | ✅ Chống bếp nấu lãng phí | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-06 BDD | **Ready for Dev** |
+| **US11** | ✅ Độc lập phân hệ Staff | ✅ Lý do hủy bắt buộc | ✅ Chống bếp nấu lãng phí | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-05 BDD | **Ready for Dev** |
 | **US12** | ✅ Độc lập gọi phục vụ | ✅ Danh mục loại chuông | ✅ Phản hồi yêu cầu tức thì | ✅ 2 story points | ✅ 1 ngày | ✅ AC-06 BDD | **Ready for Dev** |
 | **US13** | ✅ Độc lập Pay-at-table | ✅ Phương thức thanh toán | ✅ Khách không đợi thu ngân | ✅ 3 story points | ✅ 2 ngày | ✅ AC-07 BDD | **Ready for Dev** |
-| **US14** | ✅ Độc lập trạng thái DIRTY | ✅ Quy trình dọn dẹp | ✅ Bàn sẵn sàng đón khách | ✅ 2 story points | ✅ 1 ngày | ✅ AC-07 BDD | **Ready for Dev** |
+| **US14** | ✅ Độc lập trạng thái DIRTY | ✅ Quy trình dọn dẹp | ✅ Bàn sẵn sàng đón khách | ✅ 2 story points | ✅ 1 ngày | ✅ AC-10 BDD | **Ready for Dev** |
 | **US15** | ✅ Độc lập cron xử lý | ✅ Ngưỡng trễ 15-20 phút | ✅ Giải phóng bàn trống ngay | ✅ 2 story points | ✅ 1 ngày | ✅ AC-08 BDD | **Ready for Dev** |
-| **US16** | ✅ Độc lập sơ đồ 2D | ✅ Màu sắc trạng thái bàn | ✅ Quản lý trực quan toàn sàn | ✅ 3 story points | ✅ 2 ngày | ✅ AC-08 BDD | **Ready for Dev** |
-| **US17** | ✅ Độc lập quản lý menu | ✅ Phân loại món hết hàng | ✅ Đồng bộ khách & bếp tức thì | ✅ 1 story points | ✅ 1 ngày | ✅ AC-05 BDD | **Ready for Dev** |
-| **US18** | ✅ Độc lập phân hệ báo cáo | ✅ Bộ chỉ số hiển thị | ✅ Ra quyết định kinh doanh | ✅ 3 story points | ✅ 2-3 ngày | ✅ AC-08 BDD | **Ready for Dev** |
-| **US19** | ✅ Độc lập Trigger DB | ✅ Cấu trúc JSONB snapshot | ✅ Bất biến, chống can thiệp | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-09 BDD | **Ready for Dev** |
-| **US20** | ✅ Độc lập màn hình Audit | ✅ Bộ lọc theo thời gian/user| ✅ Phát hiện gian lận nội bộ | ✅ 3 story points | ✅ 2 ngày | ✅ AC-09 BDD | **Ready for Dev** |
-| **US21** | ✅ Độc lập quản trị Admin | ✅ Phân vai trò RBAC | ✅ Bảo mật toàn hệ thống | ✅ 3 story points | ✅ 2 ngày | ✅ AC-09 BDD | **Ready for Dev** |
+| **US16** | ✅ Độc lập sơ đồ 2D | ✅ Màu sắc trạng thái bàn | ✅ Quản lý trực quan toàn sàn | ✅ 3 story points | ✅ 2 ngày | ✅ AC-10 BDD | **Ready for Dev** |
+| **US17** | ✅ Độc lập quản lý menu | ✅ Phân loại món hết hàng | ✅ Đồng bộ khách & bếp tức thì | ✅ 1 story points | ✅ 1 ngày | ✅ AC-11 BDD | **Ready for Dev** |
+| **US18** | ✅ Độc lập phân hệ báo cáo | ✅ Bộ chỉ số hiển thị | ✅ Ra quyết định kinh doanh | ✅ 3 story points | ✅ 2-3 ngày | ✅ AC-12 BDD | **Ready for Dev** |
+| **US19** | ✅ Độc lập Trigger DB | ✅ Cấu trúc JSONB snapshot | ✅ Bất biến, chống can thiệp | ✅ 2 story points | ✅ 1-2 ngày | ✅ AC-13 BDD | **Ready for Dev** |
+| **US20** | ✅ Độc lập màn hình Audit | ✅ Bộ lọc theo thời gian/user| ✅ Phát hiện gian lận nội bộ | ✅ 3 story points | ✅ 2 ngày | ✅ AC-13 BDD | **Ready for Dev** |
+| **US21** | ✅ Độc lập quản trị Admin | ✅ Phân vai trò RBAC | ✅ Bảo mật toàn hệ thống | ✅ 3 story points | ✅ 2 ngày | ✅ AC-14 BDD | **Ready for Dev** |

@@ -59,7 +59,7 @@ Hệ thống SmartRestaurant phân bổ các năng lực vận hành thành 10 m
   * Mã **Host OTP** chỉ được kích hoạt và yêu cầu bắt buộc khi người dùng bấm **"Xác nhận Chốt Đơn & Gửi Bếp"**.
   * Ngăn chặn triệt để tình trạng người ngoài quét trộm QR hoặc khách vô tình bấm nhầm làm phát sinh đơn hàng ngoài ý muốn; duy nhất người nắm Host OTP (chủ bàn hoặc người được ủy quyền) mới có quyền duyệt gửi món xuống bếp.
 * **Walk-in Instant Check-in (Khách vãng lai):**
-  * Khách vào bàn trống 🟢 `AVAILABLE` quét QR $\rightarrow$ Xem ngay menu và danh sách món. Khi bấm chốt gửi bếp lần đầu tiên: hệ thống kiểm tra nếu bàn không vướng lịch hẹn trong 90 phút tới $\rightarrow$ Khách nhập SĐT, hệ thống kích hoạt phiên tại chỗ và cấp mã OTP phiên để chốt gửi bếp.
+  * Khách vào bàn trống 🟢 `AVAILABLE` quét QR $\rightarrow$ Xem ngay menu và danh sách món. Nếu bàn chưa có phiên, hệ thống kiểm tra bàn không vướng lịch hẹn trong 90 phút tới $\rightarrow$ Khách nhập SĐT, hệ thống kích hoạt phiên tại chỗ (bàn chuyển 🔴 `OCCUPIED`) và hiển thị Host OTP ngay trên màn hình để chốt gửi bếp.
 
 ---
 
@@ -86,8 +86,10 @@ Hệ thống SmartRestaurant phân bổ các năng lực vận hành thành 10 m
 ---
 
 ### F06 — Pay-at-Table & Tự Động Đối Soát Hóa Đơn Điện Tử
+* **Hóa đơn chung của bàn (Shared Live Bill):**
+  * Chủ bàn nhập Host OTP để mở hóa đơn chung; mỗi lần gửi bếp các món được cộng dồn vào hóa đơn này, hủy món thì trừ ra ngay. Cả bàn xem cùng một hóa đơn theo thời gian thực.
 * **Bảng kê xem trước điện tử (Live Pre-bill):**
-  * Hiển thị chi tiết danh sách món đã phục vụ, phụ thu phòng VIP (nếu có), thuế VAT 8%.
+  * Hiển thị chi tiết danh sách món đã phục vụ (gộp mọi đợt gọi món của phiên), phụ thu phòng VIP (nếu có), thuế VAT 8% tính trên tiền món + phụ thu.
   * **Tự động cấn trừ 100% tiền cọc:** Dòng tiền cọc đã đóng trước đó hiển thị rõ ràng (`- 500.000 ₫`), khách chỉ cần thanh toán số tiền chênh lệch còn lại.
 * **Thanh toán tức thì không cần đợi thu ngân:**
   * Khách chọn thanh toán bằng VietQR động (đúng số tiền và nội dung) hoặc thẻ ngân hàng/ví điện tử.

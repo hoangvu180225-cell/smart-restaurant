@@ -1,19 +1,43 @@
 openapi: 3.0.3
 info:
   title: SmartRestaurant RESTful API Specification
-  version: 1.0.0
+  version: 1.1.0
   description: |
-    Tài liệu đặc tả hợp đồng giao tiếp API (OpenAPI 3.0) của hệ thống **SmartRestaurant**.
-    Bao gồm các phân hệ: Đặt bàn trực tuyến 1-Page, POS di động gọi món cho bồi bàn,
-    Sơ đồ mặt bằng 2D, Đối soát cọc, Thu ngân và Nhật ký kiểm toán chống gian lận.
+    Hợp đồng giao tiếp API (OpenAPI 3.0) của hệ thống **SmartRestaurant**, đồng bộ với
+    21 Use Case (`docs/03-use-cases.md`), lược đồ 14 bảng (`docs/DATABASE.md`) và các sơ đồ tuần tự
+    (`docs/10-detailed-design.md`).
+
+    **Ba cơ chế xác thực:**
+    - `bearerAuth` — JWT cho nhân sự (ADMIN, MANAGER, STAFF_CONCIERGE, CHEF).
+    - `tableToken` — token gắn trên mã QR bàn (`tables.qr_code_token`). Bất kỳ ai quét QR đều xem được
+      Menu và Order List; **chốt đơn gửi bếp bắt buộc kèm Host OTP** trong body.
+    - `bankSignature` — chữ ký HMAC của cổng VietQR cho webhook thanh toán.
+
+    **Sự kiện thời gian thực (Socket.io):** `cart_updated`, `item_status_changed`, `menu_availability_changed`,
+    `service_call_created`, `table_status_changed`, `invoice_updated`.
   contact:
     name: SmartRestaurant Architecture Team
     email: dev@smartrestaurant.vn
 servers:
   - url: http://localhost:5000/api/v1
-    description: Máy chủ thử nghiệm cục bộ (Local Development Server)
+    description: Máy chủ phát triển cục bộ
   - url: https://api.smartrestaurant.vn/v1
-    description: Máy chủ môi trường sản xuất (Production Server)
+    description: Máy chủ production
+
+tags:
+  - name: Auth
+  - name: Floor
+  - name: Reservations
+  - name: Chatbot
+  - name: Sessions
+  - name: Orders
+  - name: Kitchen KDS
+  - name: Menu
+  - name: Service Calls
+  - name: Billing
+  - name: Payments
+  - name: Dashboard & Audit
+  - name: Admin
 
 components:
   securitySchemes:
@@ -21,9 +45,63 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: |
-        Sử dụng JSON Web Token (JWT) được cấp phát từ endpoint `/auth/login`.
-        Định dạng Header: `Authorization: Bearer <token>`
+      description: "JWT cấp từ `/auth/login`. Header: `Authorization: Bearer <token>`"
+    tableToken:
+      type: apiKey
+      in: header
+      name: X-Table-Token
+      description: Token đọc từ mã QR dán trên bàn (`tables.qr_code_token`).
+    bankSignature:
+      type: apiKey
+      in: header
+      name: X-VietQR-Signature
+      description: Chữ ký HMAC-SHA256 của cổng thanh toán, xác thực bởi `VietQrGateway.verifyWebhookSignature`.
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    SessionIdPath:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: integer
+    ItemIdPath:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: integer
+
+  responses:
+    Unauthorized:
+      description: Thiếu hoặc sai thông tin xác thực
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Vai trò hiện tại không có quyền (RBAC)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Không tìm thấy tài nguyên
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Vi phạm quy tắc nghiệp vụ / máy trạng thái
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
     ErrorResponse:
@@ -37,16 +115,25 @@ components:
           example: "Dữ liệu đầu vào không hợp lệ hoặc không có quyền truy cập"
         code:
           type: string
-          example: "VALIDATION_ERROR"
+          description: Mã lỗi nghiệp vụ. Lỗi từ Trigger CSDL được ánh xạ nguyên mã (45001–45005).
+          example: "ITEM_COOKING_GUEST_CANCEL_BLOCKED"
         timestamp:
           type: string
           format: date-time
+
+    UserRole:
+      type: string
+      enum: [ADMIN, MANAGER, STAFF_CONCIERGE, CHEF, CUSTOMER]
 
     User:
       type: object
       properties:
         id:
           type: integer
+          example: 1
+        branch_id:
+          type: integer
+          nullable: true
           example: 1
         username:
           type: string
@@ -58,38 +145,58 @@ components:
           type: string
           example: "0901234567"
         role:
-          type: string
-          enum: [ADMIN, MANAGER, CASHIER, WAITER, CUSTOMER]
-          example: "MANAGER"
-        loyalty_points:
+          $ref: '#/components/schemas/UserRole'
+        is_active:
+          type: boolean
+          example: true
+
+    Area:
+      type: object
+      properties:
+        id:
           type: integer
-          example: 120
+          example: 3
+        name:
+          type: string
+          example: "Phòng VIP Royal"
+        code:
+          type: string
+          example: "VIP_ROYAL"
+        surcharge_percent:
+          type: number
+          example: 10.00
+        description:
+          type: string
 
     Table:
       type: object
       properties:
         id:
           type: integer
-          example: 1
+          example: 4
         area_id:
           type: integer
           example: 1
         table_number:
           type: string
-          example: "T1-Bàn 1"
+          example: "T1-04"
         capacity:
           type: integer
           example: 4
         status:
           type: string
           enum: [AVAILABLE, RESERVED, OCCUPIED, DIRTY]
-          example: "AVAILABLE"
+          example: "OCCUPIED"
         coord_x:
           type: integer
           example: 120
         coord_y:
           type: integer
           example: 240
+        running_total:
+          type: number
+          description: Số tiền tạm tính của phiên đang mở (phục vụ sơ đồ 2D).
+          example: 1250000
 
     Reservation:
       type: object
@@ -102,15 +209,19 @@ components:
           example: "BK-8921"
         customer_name:
           type: string
-          example: "Anh Trần Vũ Hoàng"
+          example: "Nguyễn Văn A"
         customer_phone:
           type: string
-          example: "0912345888"
+          example: "0912000111"
+        customer_email:
+          type: string
+          example: "khachhang@example.com"
         guest_count:
           type: integer
           example: 8
-        area_id:
+        preferred_area_id:
           type: integer
+          nullable: true
           example: 3
         assigned_table_id:
           type: integer
@@ -119,18 +230,74 @@ components:
         reservation_time:
           type: string
           format: date-time
-          example: "2026-10-30T19:30:00Z"
-        deposit_amount:
-          type: number
-          format: double
-          example: 500000.00
+          example: "2026-11-21T19:00:00+07:00"
         status:
           type: string
-          enum: [PENDING, CONFIRMED, SEATED, CANCELLED]
+          enum: [PENDING, PENDING_ALLOCATION, CONFIRMED, SEATED, COMPLETED, CANCELLED, NO_SHOW]
           example: "PENDING"
+        deposit_amount:
+          type: number
+          example: 500000
+        deposit_status:
+          type: string
+          enum: [NONE, PENDING, PAID, REFUNDED, FORFEITED]
+          example: "PENDING"
+        host_otp:
+          type: string
+          description: Chỉ trả về đúng một lần trong response tạo phiếu (hiển thị trên vé điện tử).
+          example: "7294"
+        deposit_qr:
+          $ref: '#/components/schemas/VietQrPayload'
         note:
           type: string
-          example: "Yêu cầu phòng VIP tiệc gia đình, cọc 500k"
+          example: "Tiệc sinh nhật, cần trang trí hoa"
+
+    VietQrPayload:
+      type: object
+      nullable: true
+      properties:
+        amount:
+          type: number
+          example: 500000
+        transfer_content:
+          type: string
+          example: "SR BK-8921"
+        qr_image_url:
+          type: string
+          example: "https://img.vietqr.io/image/970436-0011001234567-compact2.png?amount=500000&addInfo=SR%20BK-8921"
+        expires_at:
+          type: string
+          format: date-time
+
+    MenuItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 10
+        category_id:
+          type: integer
+          example: 2
+        name:
+          type: string
+          example: "Thăn Bò Wagyu A5 Nướng Đá Núi Lửa"
+        description:
+          type: string
+        price:
+          type: number
+          example: 850000
+        image_url:
+          type: string
+        station:
+          type: string
+          enum: [HOT_KITCHEN, COLD_KITCHEN, BAR]
+          example: "HOT_KITCHEN"
+        is_available:
+          type: boolean
+          example: true
+        prep_time_minutes:
+          type: integer
+          example: 20
 
     OrderItem:
       type: object
@@ -138,6 +305,9 @@ components:
         id:
           type: integer
           example: 45
+        order_id:
+          type: integer
+          example: 88
         menu_item_id:
           type: integer
           example: 10
@@ -149,58 +319,185 @@ components:
           example: 2
         unit_price:
           type: number
-          format: double
-          example: 850000.00
-        taste_notes:
+          example: 850000
+        item_notes:
           type: string
           example: "Medium rare, ít muối"
-        status:
+        item_status:
           type: string
-          enum: [WAITING, COOKING, SERVED, CANCELLED]
-          example: "WAITING"
+          enum: [PENDING, COOKING, READY, SERVED, CANCELLED]
+          example: "PENDING"
+        station:
+          type: string
+          enum: [HOT_KITCHEN, COLD_KITCHEN, BAR]
         cancel_reason:
           type: string
           nullable: true
-          example: "Khách đổi ý sang món hải sản"
+
+    CartItem:
+      type: object
+      required: [menu_item_id, quantity]
+      properties:
+        menu_item_id:
+          type: integer
+          example: 3
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+        item_notes:
+          type: string
+          example: "Không hành, ít cay"
+
+    SessionView:
+      type: object
+      description: Dữ liệu mở cho bất kỳ ai quét QR bàn (không cần OTP).
+      properties:
+        table:
+          $ref: '#/components/schemas/Table'
+        session_id:
+          type: integer
+          nullable: true
+          description: Null nếu bàn chưa có phiên (bàn AVAILABLE hoặc RESERVED chưa check-in).
+          example: 57
+        session_status:
+          type: string
+          nullable: true
+          enum: [ACTIVE, COMPLETED, EXPIRED]
+        requires_check_in:
+          type: string
+          enum: [NONE, WALK_IN, HOST_OTP]
+          description: "`WALK_IN` — bàn trống, mở phiên bằng SĐT; `HOST_OTP` — bàn đã đặt, chủ bàn check-in bằng Host OTP."
+        menu:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuItem'
+        order_list:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        group_cart:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
 
     InvoicePreview:
       type: object
+      description: "total_amount = subtotal + surcharge_amount + vat_amount − deposit_deducted (tối thiểu 0). VAT tính trên (subtotal + surcharge)."
       properties:
-        order_id:
+        session_id:
           type: integer
-          example: 88
+          example: 57
+        invoice_number:
+          type: string
+          example: "INV-20261121-004"
+        payment_status:
+          type: string
+          enum: [OPEN, AWAITING_PAYMENT, PAID, REFUNDED]
+          example: "OPEN"
         table_number:
           type: string
-          example: "T1-Bàn 2"
-        subtotal_amount:
+          example: "VIP-01"
+        consumed_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        subtotal:
           type: number
-          format: double
-          example: 2450000.00
-        vip_surcharge:
+          example: 2450000
+        surcharge_amount:
           type: number
-          format: double
-          example: 245000.00
+          example: 245000
+        vat_rate:
+          type: number
+          example: 0.08
+        vat_amount:
+          type: number
+          example: 215600
         deposit_deducted:
           type: number
-          format: double
-          example: 500000.00
-        tax_vat:
+          example: 500000
+        total_amount:
           type: number
-          format: double
-          example: 175600.00
-        final_amount:
-          type: number
-          format: double
-          example: 2370600.00
+          example: 2410600
+
+    ServiceCall:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 301
+        session_id:
+          type: integer
+          example: 57
+        table_number:
+          type: string
+          example: "VIP-02"
+        call_type:
+          type: string
+          enum: [CANCEL_COOKING_ITEM, EXTRA_ICE_CONDIMENT, CLEAN_TABLE, GENERAL_HELP]
+          example: "EXTRA_ICE_CONDIMENT"
+        details:
+          type: string
+          example: "Thêm đá và khăn lạnh"
+        status:
+          type: string
+          enum: [PENDING, ACKNOWLEDGED, RESOLVED]
+          example: "PENDING"
+        created_at:
+          type: string
+          format: date-time
+
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+          example: "CANCEL_ITEM_COOKING"
+        actor_type:
+          type: string
+          enum: [GUEST, STAFF, AI_SYSTEM]
+        actor_id:
+          type: string
+          example: "12"
+        session_id:
+          type: integer
+          nullable: true
+        old_values:
+          type: object
+        new_values:
+          type: object
+        reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    SystemSetting:
+      type: object
+      properties:
+        key:
+          type: string
+          example: "NO_SHOW_RELEASE_MIN"
+        value:
+          type: string
+          example: "20"
+        description:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
 
 paths:
   # =========================================================================
-  # 1. AUTHENTICATION & SESSION
+  # 1. AUTH (UC21)
   # =========================================================================
   /auth/login:
     post:
-      summary: Đăng nhập hệ thống & Cấp phát JWT
-      description: Xác thực tài khoản nhân viên hoặc khách hội viên; trả về Access Token và quyền hạn vai trò.
+      tags: [Auth]
+      summary: Đăng nhập nhân sự & cấp phát JWT
       requestBody:
         required: true
         content:
@@ -214,7 +511,7 @@ paths:
                   example: "quanly_ca1"
                 password:
                   type: string
-                  example: "secret123"
+                  format: password
       responses:
         '200':
           description: Đăng nhập thành công
@@ -225,19 +522,15 @@ paths:
                 properties:
                   token:
                     type: string
-                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                   user:
                     $ref: '#/components/schemas/User'
         '401':
-          description: Sai tên đăng nhập hoặc mật khẩu
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          $ref: '#/components/responses/Unauthorized'
 
   /auth/me:
     get:
-      summary: Lấy hồ sơ tài khoản hiện tại
+      tags: [Auth]
+      summary: Hồ sơ tài khoản hiện tại
       security:
         - bearerAuth: []
       responses:
@@ -247,14 +540,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   # =========================================================================
-  # 2. FLOOR & TABLE MANAGEMENT
+  # 2. FLOOR MAP 2D (UC14, UC16)
   # =========================================================================
   /areas:
     get:
-      summary: Danh sách khu vực & phòng ăn
-      description: Trả về cây dữ liệu các phòng (Sảnh chính, Sân vườn, VIP) kèm danh sách bàn bên trong.
+      tags: [Floor]
+      summary: Danh sách khu vực & phụ thu
       responses:
         '200':
           description: Danh sách khu vực
@@ -263,32 +558,28 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  properties:
-                    id:
-                      type: integer
-                    name:
-                      type: string
-                      example: "Sảnh Chính — Tầng 1"
-                    is_vip:
-                      type: boolean
-                    surcharge_rate:
-                      type: number
-                      example: 0.00
+                  $ref: '#/components/schemas/Area'
 
   /tables:
     get:
-      summary: Lấy danh sách bàn & trạng thái 4 màu thời gian thực
-      description: Dữ liệu phục vụ vẽ sơ đồ mặt bằng 2D (AVAILABLE, RESERVED, OCCUPIED, DIRTY).
+      tags: [Floor]
+      summary: Sơ đồ bàn 2D & trạng thái 4 màu thời gian thực (UC16)
+      description: "Vai trò: MANAGER, ADMIN, STAFF_CONCIERGE. Cập nhật realtime qua sự kiện `table_status_changed`."
+      security:
+        - bearerAuth: []
       parameters:
         - name: area_id
           in: query
-          required: false
           schema:
             type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [AVAILABLE, RESERVED, OCCUPIED, DIRTY]
       responses:
         '200':
-          description: Mảng trạng thái bàn
+          description: Mảng bàn kèm số tiền tạm tính
           content:
             application/json:
               schema:
@@ -298,52 +589,62 @@ paths:
 
   /tables/{id}/status:
     patch:
-      summary: Cập nhật thủ công trạng thái bàn
+      tags: [Floor]
+      summary: Quản lý can thiệp thủ công trạng thái bàn
+      description: "Vai trò: MANAGER, ADMIN. Bắt buộc lý do; ghi `TABLE_TRANSFER`/override vào `audit_logs`. Không được chuyển bàn DIRTY sang OCCUPIED (BR-09)."
       security:
         - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+        - $ref: '#/components/parameters/IdPath'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [status]
+              required: [status, reason]
               properties:
                 status:
                   type: string
                   enum: [AVAILABLE, RESERVED, OCCUPIED, DIRTY]
+                reason:
+                  type: string
       responses:
         '200':
-          description: Cập nhật trạng thái bàn thành công
+          description: Cập nhật thành công
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /tables/{id}/clean:
     post:
-      summary: Xác nhận đã dọn xong bàn (DIRTY -> AVAILABLE)
+      tags: [Floor]
+      summary: Xác nhận đã dọn xong bàn (DIRTY → AVAILABLE) (UC14)
+      description: "Vai trò: STAFF_CONCIERGE, MANAGER, ADMIN."
       security:
         - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+        - $ref: '#/components/parameters/IdPath'
       responses:
         '200':
-          description: Bàn đã chuyển sang trạng thái trống sẵn sàng đón khách mới
+          description: Bàn chuyển về AVAILABLE
+        '409':
+          description: Bàn không ở trạng thái DIRTY
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   # =========================================================================
-  # 3. RESERVATIONS (CUSTOMER PORTAL & DISPATCH)
+  # 3. RESERVATIONS & AI ALLOCATION (UC02, UC03, UC04, UC15)
   # =========================================================================
   /reservations:
     post:
-      summary: Khách gửi phiếu đặt bàn (Booking Ticket)
-      description: Tiếp nhận thông tin đoàn khách. Nếu đoàn $\ge 6$ người hoặc phòng VIP, tự động áp mức cọc và tạo trạng thái PENDING.
+      tags: [Reservations]
+      summary: Khách gửi phiếu đặt bàn kèm vị trí ưu tiên mềm (UC02, UC03)
+      description: |
+        Công khai. Sinh `booking_code` và `host_otp` (4 số, hiển thị trên vé điện tử).
+        - Đoàn ≥ 6 khách hoặc khu vực VIP → `status = PENDING`, `deposit_status = PENDING`, trả về `deposit_qr` (hạn 30 phút).
+        - Trường hợp còn lại → `status = PENDING_ALLOCATION`, `deposit_status = NONE`.
       requestBody:
         required: true
         content:
@@ -354,40 +655,28 @@ paths:
               properties:
                 customer_name:
                   type: string
-                  example: "Anh Trần Vũ Hoàng"
+                  example: "Nguyễn Văn A"
                 customer_phone:
                   type: string
-                  example: "0912345888"
+                  example: "0912000111"
                 customer_email:
                   type: string
-                  example: "hoangtv@gmail.com"
+                  example: "khachhang@example.com"
                 guest_count:
                   type: integer
                   example: 8
-                area_id:
+                preferred_area_id:
                   type: integer
                   example: 3
                 reservation_time:
                   type: string
                   format: date-time
-                  example: "2026-10-30T19:30:00Z"
-                preorders:
-                  type: array
-                  items:
-                    type: object
-                    properties:
-                      menu_item_id:
-                        type: integer
-                        example: 1
-                      quantity:
-                        type: integer
-                        example: 2
+                  example: "2026-11-21T19:00:00+07:00"
                 note:
                   type: string
-                  example: "Tiệc sinh nhật cần hoa tươi bàn VIP"
       responses:
         '201':
-          description: Đã xuất phiếu đặt bàn thành công
+          description: Đã tạo phiếu đặt bàn
           content:
             application/json:
               schema:
@@ -395,7 +684,9 @@ paths:
 
   /reservations/{bookingCode}:
     get:
+      tags: [Reservations]
       summary: Tra cứu phiếu đặt bàn theo mã booking
+      description: Công khai; yêu cầu thêm `phone` để chống dò mã. Không trả về `host_otp`.
       parameters:
         - name: bookingCode
           in: path
@@ -403,118 +694,310 @@ paths:
           schema:
             type: string
             example: "BK-8921"
+        - name: phone
+          in: query
+          required: true
+          schema:
+            type: string
       responses:
         '200':
-          description: Chi tiết đơn đặt bàn
+          description: Chi tiết phiếu đặt bàn
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
-  /reservations/{id}/confirm:
-    patch:
-      summary: Quản lý duyệt đặt bàn & Gán bàn chính thức
-      security:
-        - bearerAuth: []
+  /reservations/{bookingCode}/cancel:
+    post:
+      tags: [Reservations]
+      summary: Khách tự hủy phiếu đặt bàn
+      description: Hủy trước 24h được hoàn cọc (`REFUNDED`, ghi `DEPOSIT_REFUND`); sau mốc này cọc không được hoàn.
       parameters:
-        - name: id
+        - name: bookingCode
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [assigned_table_id]
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+      responses:
+        '200':
+          description: Phiếu chuyển sang CANCELLED
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /reservations/{id}/allocate:
+    patch:
+      tags: [Reservations]
+      summary: Quản lý ghi đè kết quả AI phân bổ bàn (UC04)
+      description: |
+        Vai trò: MANAGER, ADMIN. Bình thường `aiTableAllocator` tự chạy ở mốc T-60 phút
+        (PENDING_ALLOCATION → CONFIRMED, bàn → RESERVED, gửi SMS mã bàn + Host OTP).
+        Endpoint này cho phép quản lý gán lại bàn thủ công.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assigned_table_id, reason]
               properties:
                 assigned_table_id:
                   type: integer
                   example: 5
+                reason:
+                  type: string
       responses:
         '200':
-          description: Đơn đặt bàn đã chuyển sang CONFIRMED và bàn gán chuyển RESERVED
+          description: Phiếu ở trạng thái CONFIRMED với bàn mới
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   # =========================================================================
-  # 4. MOBILE POS & ORDERING
+  # 4. AI CHATBOT (UC01)
   # =========================================================================
-  /orders/open:
+  /chatbot/messages:
     post:
-      summary: Bồi bàn mở bàn phục vụ tại chỗ
-      security:
-        - bearerAuth: []
+      tags: [Chatbot]
+      summary: Trò chuyện với AI tư vấn món, không gian & khung giờ vắng
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [table_id]
+              required: [message]
               properties:
-                table_id:
-                  type: integer
-                  example: 2
-                reservation_id:
-                  type: integer
+                conversation_id:
+                  type: string
                   nullable: true
+                message:
+                  type: string
+                  example: "Sinh nhật 6 người tối thứ 7, thích ngoài trời và đồ nướng"
+      responses:
+        '200':
+          description: Phản hồi của AI kèm gợi ý có thể đặt ngay
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation_id:
+                    type: string
+                  reply:
+                    type: string
+                  suggestion:
+                    type: object
+                    properties:
+                      preferred_area_id:
+                        type: integer
+                        example: 2
+                      reservation_time:
+                        type: string
+                        format: date-time
+                      guest_count:
+                        type: integer
+                        example: 6
+                      menu_item_ids:
+                        type: array
+                        items:
+                          type: integer
+
+  # =========================================================================
+  # 5. TABLE SESSIONS — QR SCAN, WALK-IN, CHECK-IN (UC05, UC06)
+  # =========================================================================
+  /sessions/current:
+    get:
+      tags: [Sessions]
+      summary: Quét QR xem Menu, Order List & Giỏ hàng nhóm của bàn (UC05)
+      description: Không cần OTP. Ai quét QR bàn cũng xem được.
+      security:
+        - tableToken: []
+      responses:
+        '200':
+          description: Dữ liệu bàn mở
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionView'
+
+  /sessions/walk-in:
+    post:
+      tags: [Sessions]
+      summary: Khách vãng lai mở phiên tức thì tại bàn trống (UC06)
+      description: |
+        Chỉ thành công khi bàn `AVAILABLE` và không có phiếu đặt bàn nào trong 90 phút tới (BR-07).
+        Bàn → OCCUPIED; `table_sessions.is_walkin = true`; mở hóa đơn chung (`OPEN`) của bàn;
+        trả về Host OTP hiển thị ngay trên màn hình.
+      security:
+        - tableToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [host_phone]
+              properties:
+                host_phone:
+                  type: string
+                  example: "0987000222"
       responses:
         '201':
-          description: Đã mở phiên phục vụ (Bàn chuyển sang OCCUPIED)
+          description: Đã mở phiên
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id:
+                    type: integer
+                  host_otp:
+                    type: string
+                    example: "4821"
+                  invoice_number:
+                    type: string
+                    description: Hóa đơn chung của bàn được mở cùng lúc với phiên
+                    example: "INV-20261121-005"
+        '409':
+          description: Bàn có lịch đặt trong 90 phút tới hoặc đang không trống
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
-  /orders/{orderId}/items:
+  /sessions/check-in:
     post:
-      summary: Thêm món ăn vào bàn (Bắn order xuống bếp)
+      tags: [Sessions]
+      summary: Chủ bàn nhập Host OTP để mở hóa đơn chung của bàn
+      description: |
+        Bàn RESERVED → OCCUPIED, phiếu CONFIRMED → SEATED, tạo `table_sessions` (sao chép host_otp)
+        và **mở hóa đơn chung** (`invoices.payment_status = OPEN`, `deposit_deducted` = tiền cọc đã nộp).
+        Từ lúc này mọi người cùng bàn bắt đầu thêm món vào giỏ hàng nhóm. Sai quá 3 lần khóa 15 phút.
       security:
-        - bearerAuth: []
-      parameters:
-        - name: orderId
-          in: path
-          required: true
-          schema:
-            type: integer
+        - tableToken: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [items]
+              required: [host_otp]
               properties:
+                host_otp:
+                  type: string
+                  example: "7294"
+      responses:
+        '201':
+          description: Check-in thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id:
+                    type: integer
+                  invoice_number:
+                    type: string
+                    example: "INV-20261121-004"
+        '401':
+          description: Sai Host OTP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '423':
+          description: Tạm khóa do nhập sai quá số lần cho phép
+
+  # =========================================================================
+  # 6. ORDERS — GROUP CART SUBMIT & CANCELLATION (UC07, UC08, UC10, UC11)
+  # =========================================================================
+  /orders/submit:
+    post:
+      tags: [Orders]
+      summary: Host chốt Giỏ hàng nhóm bằng OTP & gửi bếp (UC08)
+      description: |
+        Giỏ hàng nhóm (UC07) được đồng bộ qua Socket.io (`add_cart_item` / `cart_updated`), không qua REST.
+        Endpoint này tạo một đợt `orders` mới và các `order_items` (PENDING), tách về trạm KDS theo `menu_items.station`,
+        và **cộng dồn vào hóa đơn chung đang `OPEN`** của bàn trong cùng transaction (tính lại subtotal, phụ thu, VAT, tổng).
+        Sai OTP quá 3 lần: khóa gửi bếp trên thiết bị 15 phút, vẫn xem được Menu/Order List.
+      security:
+        - tableToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id, host_otp, items]
+              properties:
+                session_id:
+                  type: integer
+                  example: 57
+                host_otp:
+                  type: string
+                  example: "7294"
                 items:
                   type: array
                   items:
-                    type: object
-                    required: [menu_item_id, quantity]
-                    properties:
-                      menu_item_id:
-                        type: integer
-                        example: 3
-                      quantity:
-                        type: integer
-                        example: 2
-                      taste_notes:
-                        type: string
-                        example: "Không hành, ít cay"
+                    $ref: '#/components/schemas/CartItem'
       responses:
-        '200':
-          description: Đã ghi nhận món thành công
+        '201':
+          description: Đã gửi bếp
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_id:
+                    type: integer
+                  order_number:
+                    type: string
+                    example: "ORD-T04-02"
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrderItem'
+                  invoice:
+                    $ref: '#/components/schemas/InvoicePreview'
+        '401':
+          description: Sai Host OTP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Có món đã hết hàng (`is_available = false`), hoặc hóa đơn không còn `OPEN` (đang chờ thanh toán)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '423':
+          description: Thiết bị đang bị tạm khóa gửi bếp
 
   /orders/items/{itemId}/cancel:
-    patch:
-      summary: Nhân viên hủy món nhanh (Kèm lý do bắt buộc & Tự kích hoạt Trigger)
-      description: |
-        Phân quyền linh hoạt cho nhân viên phục vụ: có thể hủy món ngay khi khách đổi ý.
-        Bắt buộc truyền trường `cancel_reason`. Trigger PostgreSQL sẽ tự động ghi nhật ký vào `audit_logs`.
+    post:
+      tags: [Orders]
+      summary: Khách tự hủy món đang PENDING (UC10)
+      description: "Ghi `cancelled_by_actor = GUEST`, trừ món khỏi hóa đơn chung ngay lập tức. Món đã COOKING bị Trigger chặn (mã 45001 → HTTP 409)."
       security:
-        - bearerAuth: []
+        - tableToken: []
       parameters:
-        - name: itemId
-          in: path
-          required: true
-          schema:
-            type: integer
+        - $ref: '#/components/parameters/ItemIdPath'
       requestBody:
         required: true
         content:
@@ -525,48 +1008,135 @@ paths:
               properties:
                 cancel_reason:
                   type: string
-                  example: "Khách đổi ý muốn chuyển sang lẩu hải sản"
+                  example: "Muốn đổi món khác"
       responses:
         '200':
-          description: Hủy món thành công và đã ghi vết kiểm toán
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    example: true
-                  audit_recorded:
-                    type: boolean
-                    example: true
+          description: Hủy thành công, Trigger đã ghi audit log
+        '409':
+          $ref: '#/components/responses/Conflict'
 
-  # =========================================================================
-  # 5. BILLING & CHECKOUT
-  # =========================================================================
-  /invoices/preview/{orderId}:
-    get:
-      summary: Xem trước Bảng kê thanh toán (Pre-bill)
-      description: Tự động cộng tiền món, phụ thu VIP, trừ 100% tiền cọc đã nộp và tính 8% VAT.
+  /orders/items/{itemId}/staff-cancel:
+    post:
+      tags: [Orders]
+      summary: Nhân viên can thiệp hủy món đang COOKING (UC11)
+      description: "Vai trò: STAFF_CONCIERGE, MANAGER, ADMIN. Bắt buộc PIN nhân viên và lý do. Ghi `cancelled_by_actor = STAFF`."
       security:
         - bearerAuth: []
       parameters:
-        - name: orderId
-          in: path
-          required: true
-          schema:
-            type: integer
+        - $ref: '#/components/parameters/ItemIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [staff_pin, cancel_reason]
+              properties:
+                staff_pin:
+                  type: string
+                  format: password
+                cancel_reason:
+                  type: string
+                  example: "Khách đổi ý, bếp chưa bắt đầu chế biến"
       responses:
         '200':
-          description: Chi tiết bảng kê tạm tính
+          description: Hủy thành công, Trigger đã ghi audit log
+        '401':
+          description: Sai PIN nhân viên
+        '409':
+          description: Món đã READY/SERVED (mã 45004)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InvoicePreview'
+                $ref: '#/components/schemas/ErrorResponse'
 
-  /invoices/checkout:
+  # =========================================================================
+  # 7. KITCHEN KDS (UC09)
+  # =========================================================================
+  /kds/items:
+    get:
+      tags: [Kitchen KDS]
+      summary: Hàng đợi món theo trạm bếp
+      description: "Vai trò: CHEF, MANAGER, ADMIN. Món mới được đẩy realtime qua Socket.io."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: station
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [HOT_KITCHEN, COLD_KITCHEN, BAR]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, COOKING, READY]
+      responses:
+        '200':
+          description: Danh sách thẻ món
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderItem'
+
+  /kds/items/{itemId}/status:
+    patch:
+      tags: [Kitchen KDS]
+      summary: Chuyển trạng thái món 1-chạm
+      description: |
+        - CHEF: PENDING → COOKING (khóa nút tự hủy của khách), COOKING → READY (báo Staff App ra món).
+        - STAFF_CONCIERGE: READY → SERVED (đã bưng món ra bàn).
+        Phát sự kiện `item_status_changed`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ItemIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_status]
+              properties:
+                item_status:
+                  type: string
+                  enum: [COOKING, READY, SERVED]
+      responses:
+        '200':
+          description: Cập nhật thành công
+        '409':
+          description: Chuyển trạng thái không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # =========================================================================
+  # 8. MENU MANAGEMENT (UC17)
+  # =========================================================================
+  /menu:
+    get:
+      tags: [Menu]
+      summary: Thực đơn công khai theo danh mục
+      responses:
+        '200':
+          description: Danh sách món
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MenuItem'
+
+  /menu/items:
     post:
-      summary: Thu ngân chốt thanh toán & Xuất hóa đơn
+      tags: [Menu]
+      summary: Thêm món mới
+      description: "Vai trò: MANAGER, ADMIN."
       security:
         - bearerAuth: []
       requestBody:
@@ -574,26 +1144,288 @@ paths:
         content:
           application/json:
             schema:
+              $ref: '#/components/schemas/MenuItem'
+      responses:
+        '201':
+          description: Đã tạo món
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /menu/items/{id}:
+    put:
+      tags: [Menu]
+      summary: Cập nhật thông tin & giá món
+      description: "Vai trò: MANAGER, ADMIN. Không ảnh hưởng `order_items.unit_price` đã chốt."
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItem'
+      responses:
+        '200':
+          description: Đã cập nhật
+
+  /menu/items/{id}/availability:
+    patch:
+      tags: [Menu]
+      summary: Bật/tắt hết món tức thì
+      description: "Vai trò: CHEF, MANAGER, ADMIN. Phát `menu_availability_changed` tới mọi thiết bị khách."
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
               type: object
-              required: [order_id, payment_method]
+              required: [is_available]
               properties:
-                order_id:
+                is_available:
+                  type: boolean
+                  example: false
+      responses:
+        '200':
+          description: Đã cập nhật trạng thái còn/hết
+
+  # =========================================================================
+  # 9. SMART SERVICE CALLS (UC11, UC12)
+  # =========================================================================
+  /service-calls:
+    post:
+      tags: [Service Calls]
+      summary: Khách bấm chuông gọi phục vụ
+      security:
+        - tableToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id, call_type]
+              properties:
+                session_id:
                   type: integer
-                  example: 88
+                call_type:
+                  type: string
+                  enum: [CANCEL_COOKING_ITEM, EXTRA_ICE_CONDIMENT, CLEAN_TABLE, GENERAL_HELP]
+                order_item_id:
+                  type: integer
+                  nullable: true
+                  description: Bắt buộc khi call_type = CANCEL_COOKING_ITEM
+                details:
+                  type: string
+      responses:
+        '201':
+          description: Đã rung chuông Staff App khu vực
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceCall'
+    get:
+      tags: [Service Calls]
+      summary: Danh sách chuông gọi cho Staff App
+      description: "Vai trò: STAFF_CONCIERGE, MANAGER, ADMIN."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, ACKNOWLEDGED, RESOLVED]
+        - name: area_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Danh sách chuông gọi
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServiceCall'
+
+  /service-calls/{id}:
+    patch:
+      tags: [Service Calls]
+      summary: Nhân viên tiếp nhận / hoàn tất yêu cầu
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [ACKNOWLEDGED, RESOLVED]
+      responses:
+        '200':
+          description: Đã cập nhật
+
+  # =========================================================================
+  # 10. PAY-AT-TABLE (UC13)
+  # =========================================================================
+  /invoices/preview/{sessionId}:
+    get:
+      tags: [Billing]
+      summary: Xem hóa đơn chung đang mở của bàn (cập nhật sau mỗi lần gửi bếp)
+      description: "Ai trong bàn cũng xem được. Tổng = Tiền món + Phụ thu VIP + VAT 8% (trên Tiền món + Phụ thu) − 100% cọc."
+      security:
+        - tableToken: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionIdPath'
+      responses:
+        '200':
+          description: Bảng kê tạm tính
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoicePreview'
+
+  /invoices/checkout:
+    post:
+      tags: [Billing]
+      summary: Chốt hóa đơn chung & sinh VietQR động (hoặc nhân viên thu tiền mặt)
+      description: |
+        Không tạo hóa đơn mới — chốt hóa đơn đang `OPEN` của phiên. Yêu cầu Host OTP khi khách tự thao tác.
+        - Khách (`tableToken`): `payment_method = VIETQR` → `OPEN` → `AWAITING_PAYMENT` (khóa gọi thêm), trả mã VietQR khóa đúng số tiền.
+        - Nhân viên (`bearerAuth`, STAFF_CONCIERGE): `CASH` / `CARD` khi cổng QR lỗi → hóa đơn PAID ngay.
+        Khi hóa đơn PAID, Trigger `trg_table_dirty_after_payment` chuyển bàn → DIRTY và đóng phiên.
+      security:
+        - tableToken: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id, payment_method]
+              properties:
+                session_id:
+                  type: integer
+                  example: 57
+                host_otp:
+                  type: string
+                  description: Bắt buộc khi gọi bằng `tableToken`
+                  example: "7294"
                 payment_method:
                   type: string
-                  enum: [CASH, CREDIT_CARD, VIETQR]
+                  enum: [VIETQR, CASH, CARD]
                   example: "VIETQR"
       responses:
         '200':
-          description: Thanh toán hoàn tất, bàn chuyển sang DIRTY để chờ dọn
+          description: Đã chốt hóa đơn
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invoice_number:
+                    type: string
+                    example: "INV-20261121-004"
+                  total_amount:
+                    type: number
+                    example: 2410600
+                  payment_status:
+                    type: string
+                    enum: [AWAITING_PAYMENT, PAID]
+                  payment_qr:
+                    $ref: '#/components/schemas/VietQrPayload'
+
+  /invoices/reopen:
+    post:
+      tags: [Billing]
+      summary: Mở lại hóa đơn để gọi thêm món trước khi chuyển khoản
+      description: "`AWAITING_PAYMENT` → `OPEN`; mã VietQR đã sinh hết hiệu lực. Yêu cầu Host OTP. Không áp dụng khi đã `PAID`."
+      security:
+        - tableToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id, host_otp]
+              properties:
+                session_id:
+                  type: integer
+                host_otp:
+                  type: string
+      responses:
+        '200':
+          description: Hóa đơn trở lại OPEN
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   # =========================================================================
-  # 6. DASHBOARD & AUDIT LOGS
+  # 11. PAYMENT WEBHOOK (UC03, UC13)
+  # =========================================================================
+  /payments/webhook:
+    post:
+      tags: [Payments]
+      summary: Webhook ngân hàng xác nhận chuyển khoản VietQR
+      description: |
+        Đối soát theo nội dung chuyển khoản:
+        - `SR BK-xxxx` → cọc đặt bàn: `deposit_status = PAID`, phiếu PENDING → PENDING_ALLOCATION.
+        - `SR INV-xxxx` → hóa đơn: `payment_status = PAID` (kích hoạt Trigger 4), gửi e-receipt.
+        Idempotent theo `reference_code`.
+      security:
+        - bankSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference_code, amount, content]
+              properties:
+                gateway:
+                  type: string
+                transaction_date:
+                  type: string
+                  format: date-time
+                account_no:
+                  type: string
+                amount:
+                  type: number
+                content:
+                  type: string
+                  example: "SR BK-8921"
+                reference_code:
+                  type: string
+                  example: "TXN-9988"
+      responses:
+        '200':
+          description: Đã ghi nhận
+        '401':
+          description: Sai chữ ký webhook
+
+  # =========================================================================
+  # 12. DASHBOARD & AUDIT (UC18, UC20)
   # =========================================================================
   /dashboard/kpi:
     get:
-      summary: Lấy dữ liệu KPI tổng quan ca trực
+      tags: [Dashboard & Audit]
+      summary: KPI điều hành ca trực
+      description: "Vai trò: MANAGER, ADMIN."
       security:
         - bearerAuth: []
       parameters:
@@ -605,21 +1437,53 @@ paths:
             default: day
       responses:
         '200':
-          description: Số liệu doanh thu, công suất lấp đầy và món bán chạy
+          description: Số liệu KPI
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  revenue:
+                    type: number
+                  self_service_rate:
+                    type: number
+                    description: Tỷ lệ đơn khách tự chốt qua QR / tổng đơn
+                    example: 0.86
+                  avg_kitchen_time_minutes:
+                    type: number
+                  table_turnover:
+                    type: number
+                  no_show_count:
+                    type: integer
+                  top_items:
+                    type: array
+                    items:
+                      type: object
 
   /audit/logs:
     get:
+      tags: [Dashboard & Audit]
       summary: Tra cứu nhật ký kiểm toán bất biến
-      description: Danh sách các sự kiện nhạy cảm (Hủy món, Đổi bàn, Sửa bill) do Database Trigger sinh ra.
+      description: "Vai trò: MANAGER, ADMIN. Chỉ đọc."
       security:
         - bearerAuth: []
       parameters:
-        - name: action_type
+        - name: action
           in: query
           schema:
             type: string
-            example: "CANCEL_ITEM"
+            example: "CANCEL_ITEM_COOKING"
+        - name: actor_type
+          in: query
+          schema:
+            type: string
+            enum: [GUEST, STAFF, AI_SYSTEM]
         - name: from_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to_date
           in: query
           schema:
             type: string
@@ -627,3 +1491,127 @@ paths:
       responses:
         '200':
           description: Danh sách bản ghi kiểm toán
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditLog'
+
+  # =========================================================================
+  # 13. ADMIN — USERS, RBAC & SETTINGS (UC21)
+  # =========================================================================
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: Danh sách tài khoản nhân sự
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách tài khoản
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin]
+      summary: Tạo tài khoản & gán vai trò
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password, full_name, role]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                full_name:
+                  type: string
+                phone:
+                  type: string
+                role:
+                  $ref: '#/components/schemas/UserRole'
+                branch_id:
+                  type: integer
+      responses:
+        '201':
+          description: Đã tạo tài khoản
+
+  /admin/users/{id}:
+    patch:
+      tags: [Admin]
+      summary: Đổi vai trò / khóa tài khoản
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  $ref: '#/components/schemas/UserRole'
+                is_active:
+                  type: boolean
+      responses:
+        '200':
+          description: Đã cập nhật
+
+  /admin/settings:
+    get:
+      tags: [Admin]
+      summary: Danh sách tham số vận hành (ngưỡng cọc, mốc AI, No-Show, VAT...)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách tham số
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SystemSetting'
+
+  /admin/settings/{key}:
+    put:
+      tags: [Admin]
+      summary: Cập nhật một tham số
+      description: Ghi `CONFIG_CHANGE` vào `audit_logs`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "DEPOSIT_AMOUNT"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value:
+                  type: string
+                  example: "500000"
+      responses:
+        '200':
+          description: Đã cập nhật

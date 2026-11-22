@@ -1,79 +1,86 @@
 import React from 'react';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export default function Hero({ onBookClick }) {
   return (
-    <section className="hero-editorial" id="story">
-      <div className="hero-container">
-        {/* Left Column: Welcome Editorial */}
-        <div className="hero-welcome">
-          <div className="section-label">
-            <span className="accent-line"></span>
-            <span className="label-text">Contemporary Vietnamese Dining</span>
+    <section className="hero-editorial-figma" id="home">
+      <div className="hero-container-figma">
+        {/* Left Column: Editorial Headline & Actions */}
+        <div className="hero-left-col">
+          <div className="hero-eyebrow">
+            <span className="eyebrow-dash">—</span>
+            <span className="eyebrow-text">SEASONAL DINING · TIMELESS HOSPITALITY</span>
           </div>
 
-          <h1 className="hero-headline">
-            Nơi Ẩm Thực Đương Đại <br />
-            <em>Gặp Gỡ Bản Sắc Việt</em>
+          <h1 className="hero-headline-figma">
+            Culinary<br />
+            Excellence,<br />
+            Seamless<br />
+            Hospitality.
           </h1>
 
-          <p className="hero-description">
-            Tại SmartRestaurant, ẩm thực Việt được chắt lọc qua tinh thần đương đại, 
-            nơi mùa màng, nguyên liệu bản địa và ký ức đời thường trở thành nguồn cảm hứng. 
-            Gần gũi trong gốc rễ, tinh tế trong cách kể, chúng tôi mở ra một trải nghiệm 
-            dining ấm áp, sang trọng và giàu bản sắc.
+          <p className="hero-description-figma">
+            An intimate dining experience where seasonal ingredients, precise
+            technique and warm service come together beautifully.
           </p>
 
-          <div className="hero-cta-group">
-            <button onClick={onBookClick} className="btn-hero-primary">
-              <span>ĐẶT BÀN TẠI ĐÂY</span>
-              <ArrowRight size={16} />
+          <div className="hero-actions-figma">
+            <button onClick={onBookClick} className="btn-reserve-figma">
+              <span>RESERVE YOUR TABLE</span>
+              <ArrowRight size={15} />
             </button>
-            <a href="#menu" className="btn-hero-secondary">
-              <span>Khám Phá Thực Đơn</span>
+            <a href="#menu" className="btn-explore-menu">
+              <span>Explore our menu</span>
+              <ArrowRight size={15} />
             </a>
           </div>
 
-          <div className="hero-badges">
-            <div className="badge-item">
-              <span className="badge-val">4</span>
-              <span className="badge-lbl">Không Gian Tiệc Riêng</span>
+          <div className="hero-divider-figma"></div>
+
+          {/* Location & Dinner Schedule */}
+          <div className="hero-meta-grid">
+            <div className="meta-col">
+              <span className="meta-title">LOCATION</span>
+              <span className="meta-detail">18 Varenne Avenue, New York</span>
             </div>
-            <div className="badge-divider"></div>
-            <div className="badge-item">
-              <span className="badge-val">100%</span>
-              <span className="badge-lbl">Nguyên Liệu Bản Địa Cao Cấp</span>
-            </div>
-            <div className="badge-divider"></div>
-            <div className="badge-item">
-              <span className="badge-val">VIP</span>
-              <span className="badge-lbl">Dịch Vụ Quản Gia Riêng</span>
+            <div className="meta-col">
+              <span className="meta-title">DINNER</span>
+              <span className="meta-detail">Tuesday–Sunday, from 5:30 PM</span>
             </div>
           </div>
         </div>
 
         {/* Right Column: Editorial Photo Collage */}
-        <div className="hero-visual">
-          <div className="visual-card visual-card-main">
+        <div className="hero-right-collage">
+          {/* Main Dining Room Tall Card */}
+          <div className="collage-card collage-tall">
             <img 
-              src="/assets/rice_terrace_hero.jpg" 
-              alt="SmartRestaurant Interior Ambience" 
-              className="visual-img"
+              src="/assets/hero_ambience.jpg" 
+              alt="Our Dining Room" 
+              className="collage-img"
             />
-            <div className="visual-caption">
-              <span>Không gian phòng tiệc đương đại</span>
+            <div className="tall-card-overlay">
+              <span className="overlay-subtitle">OUR DINING ROOM</span>
+              <div className="overlay-divider"></div>
+              <h3 className="overlay-title">Intimate. Elegant. Unhurried.</h3>
             </div>
           </div>
 
-          <div className="visual-card visual-card-sub">
-            <img 
-              src="/assets/plated_seabass.jpg" 
-              alt="Signature Contemporary Culinary" 
-              className="visual-img"
-            />
-            <div className="visual-tag">
-              <Sparkles size={14} color="#A38348" />
-              <span>Signature Dish</span>
+          {/* Right Dual Stack */}
+          <div className="collage-stack">
+            <div className="collage-card collage-top">
+              <img 
+                src="/assets/plated_seabass.jpg" 
+                alt="Plated Dish" 
+                className="collage-img"
+              />
+            </div>
+            <div className="collage-card collage-bottom">
+              <img 
+                src="/assets/vip_dining.jpg" 
+                alt="Dining Experience" 
+                className="collage-img"
+              />
             </div>
           </div>
         </div>

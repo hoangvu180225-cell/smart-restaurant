@@ -14,15 +14,12 @@ restaurant-manager/
 │   ├── api/                              # Đặc tả API (OpenAPI 3.0 / Swagger YAML)
 │   │   └── openapi.yaml
 │   ├── architecture/                     # Tài liệu kiến trúc C4 & lược đồ DBML
-│   │   └── schema.dbml
-│   ├── images/                           # Thư viện ảnh chụp màn hình UI thực tế
-│   │   ├── Homepage.png                  # Cổng khách hàng 1-Page
-│   │   ├── Menu.png                      # Thực đơn tinh tuyển
-│   │   ├── Room.png                      # Không gian phòng tiệc
-│   │   ├── Book_Ticket.png               # Vé đặt bàn điện tử & mã Host OTP
-│   │   ├── Mobile_Waiter_POS.png         # Giao diện gọi món di động
-│   │   ├── Dashboard.png                 # Executive Dashboard & AI KPI
-│   │   └── Table_Map.png                 # Sơ đồ mặt bằng 2D thời gian thực
+│   │   └── schema.dbml                   # Lược đồ DBML đồng bộ 1-1 với DATABASE.md
+│   ├── images/                           # 13 ảnh nguyên mẫu giao diện UI
+│   │   ├── Customer/                     # 1. Home, 2. Menu, 3. Spaces, 4. Booking & Membership,
+│   │   │                                 # 5. Login, 6. Digital Menu, 7. Send_Order_List, 8. Payment
+│   │   ├── Manager/                      # Floor Plans, Overview
+│   │   └── Waiter & Kitchen/             # 1. Table Overview, 2. Table Detail, 3. Dish Cancelation
 │   ├── requirements/                     # Tài liệu yêu cầu chi tiết & quy tắc nghiệp vụ
 │   │   └── business-rules.md             # 11 Quy tắc nghiệp vụ tự động hóa khép kín
 │   ├── traceability/                     # Ma trận truy vết yêu cầu (RTM Matrix)
@@ -64,7 +61,7 @@ restaurant-manager/
 │   │   ├── package.json                  # Dependencies: express, pg, socket.io, jsonwebtoken, bcryptjs
 │   │   ├── .env.example                  # Mẫu biến môi trường (PORT, DATABASE_URL, JWT_SECRET, AI_API_KEY)
 │   │   └── src/
-│   │       ├── config/                   # Cấu hình kết nối CSDL PostgreSQL & Socket.io
+│   │       ├── config/                   # Cấu hình kết nối CSDL PostgreSQL, Redis & Socket.io
 │   │       ├── controllers/              # Điều phối logic nghiệp vụ:
 │   │       │   ├── authController.js     # Xác thực JWT & phân quyền RBAC
 │   │       │   ├── chatbotController.js  # Tích hợp AI Chatbot tư vấn thực đơn
@@ -75,8 +72,12 @@ restaurant-manager/
 │   │       │   ├── serviceCallController.js # Chuông gọi phục vụ thông minh
 │   │       │   ├── paymentController.js  # Pay-at-table, webhook VietQR & xuất e-receipt
 │   │       │   ├── floorMapController.js # Sơ đồ bàn 2D & chuyển màu trạng thái sàn
+│   │       │   ├── menuController.js     # Quản lý thực đơn, giá & bật/tắt hết món
 │   │       │   ├── dashboardController.js# Thống kê doanh thu, tỷ lệ tự phục vụ & tốc độ ra món
-│   │       │   └── auditController.js    # Tra cứu nhật ký kiểm toán bất biến
+│   │       │   ├── auditController.js    # Tra cứu nhật ký kiểm toán bất biến
+│   │       │   └── adminController.js    # Quản trị tài khoản, RBAC & tham số system_settings
+│   │       ├── sockets/                  # Socket.io gateway: giỏ hàng nhóm, KDS, sơ đồ 2D
+│   │       │   └── cartGateway.js
 │   │       ├── workers/                  # Tiến trình nền tự động (Background Jobs):
 │   │       │   ├── aiTableAllocator.js   # Thuật toán AI phân bổ bàn tối ưu lấp đầy
 │   │       │   └── noShowReleaser.js     # Cron job tự động phạt cọc & nhả bàn khi quá 20 phút
@@ -84,8 +85,8 @@ restaurant-manager/
 │   │       └── routes/                   # Khai báo tuyến đường RESTful API v1
 │   │
 │   └── database/                         # Kịch bản cơ sở dữ liệu PostgreSQL
-│       ├── schema.sql                    # Kịch bản DDL tạo 13 bảng & 10 ENUM types
-│       ├── triggers.sql                  # Triggers ràng buộc hủy món COOKING & Audit Log bất biến
+│       ├── schema.sql                    # Kịch bản DDL tạo 14 bảng & 11 ENUM types
+│       ├── triggers.sql                  # 4 Triggers: quyền hủy món, ghi audit, audit bất biến, bàn DIRTY sau thanh toán
 │       └── sample_data.sql               # Dữ liệu hạt giống (Seed Data) phòng bàn và thực đơn
 │
 └── Readme.md                             # Tài liệu tổng quan dự án chính thức

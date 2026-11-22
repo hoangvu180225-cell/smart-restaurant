@@ -39,8 +39,8 @@ stateDiagram-v2
 | Trạng Thái | Màu Sắc | Ý Nghĩa Nghiệp Vụ | Thao Tác Kích Hoạt |
 | :--- | :---: | :--- | :--- |
 | **AVAILABLE** | 🟢 Xanh lá | Bàn đang trống, sạch sẽ, sẵn sàng đón khách. | Nhân viên chạm nút "Đã dọn xong" (`POST /api/v1/tables/:id/clean`). |
-| **RESERVED** | 🟡 Vàng cam | Bàn đã được AI phân bổ cho khách đặt trước sắp tới trong 60 phút. | Thuật toán AI phân bổ bàn (`PATCH /api/v1/reservations/:id/allocate`). |
-| **OCCUPIED** | 🔴 Đỏ | Bàn đang có khách ngồi ăn; phiên gọi món đang mở và bảo mật bằng OTP. | Khách quét mã QR & nhập đúng Host OTP (`POST /api/v1/sessions/verify-otp`). |
+| **RESERVED** | 🟡 Vàng cam | Bàn đã được AI phân bổ cho khách đặt trước sắp tới trong 60 phút. | Worker `aiTableAllocator` chạy ở mốc T-60 phút; Quản lý ghi đè qua `PATCH /api/v1/reservations/:id/allocate`. |
+| **OCCUPIED** | 🔴 Đỏ | Bàn đang có khách ngồi ăn; ai quét QR cũng xem được Menu/Order List, chốt đơn gửi bếp cần Host OTP. | Chủ bàn đặt trước nhập đúng Host OTP (`POST /api/v1/sessions/check-in`) hoặc khách vãng lai mở phiên (`POST /api/v1/sessions/walk-in`); hóa đơn chung của bàn được mở cùng lúc. |
 | **DIRTY** | ⚫ Xám | Khách đã thanh toán xong qua QR; bàn cần được nhân viên vệ sinh. | Webhook ngân hàng báo thanh toán thành công (`POST /api/v1/payments/webhook`). |
 
 ---
@@ -71,19 +71,59 @@ stateDiagram-v2
 
 ---
 
-## 4. Máy Trạng Thái Của Phiếu Đặt Bàn (Reservation State Machine)
+## 4. Máy Trạng Thái Của Hóa Đơn Chung (Invoice State Machine)
+
+Mỗi phiên bàn có **đúng 1 hóa đơn chung**. Chủ bàn nhập Host OTP để mở hóa đơn, sau đó cả bàn cùng thêm món vào giỏ hàng nhóm; mỗi lần chủ bàn gửi bếp, các món được cộng dồn vào hóa đơn.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING: Khách gửi form đặt bàn trực tuyến
+    [*] --> OPEN: Chủ bàn nhập Host OTP (check-in) hoặc khách vãng lai mở phiên
 
-    PENDING --> PENDING_ALLOCATION: Hoàn tất cọc VietQR (Nếu nhóm >=6 hoặc VIP)
-    PENDING --> CANCELLED: Khách tự hủy trước 24h hoặc quá 30 phút không nộp cọc
+    OPEN --> OPEN: Gửi bếp đợt mới (cộng dồn) / Hủy món (trừ ra)
+    OPEN --> AWAITING_PAYMENT: Chủ bàn bấm "Thanh toán" — khóa gọi thêm, sinh VietQR
+    AWAITING_PAYMENT --> OPEN: Chủ bàn bấm "Gọi thêm" — VietQR cũ hết hiệu lực
+    AWAITING_PAYMENT --> PAID: Webhook ngân hàng xác nhận (Trigger 4: bàn DIRTY)
+    OPEN --> PAID: Nhân viên thu tiền mặt / thẻ khi cổng QR lỗi
 
-    PENDING_ALLOCATION --> CONFIRMED: AI Table Allocation Engine gán mã bàn & sinh Host OTP
-    
-    CONFIRMED --> SEATED: Khách đến quán, quét QR bàn và nhập đúng Host OTP
+    PAID --> REFUNDED: Quản lý hoàn tiền (ghi audit log)
+```
+
+| Thời điểm | Thao tác trên hóa đơn chung |
+| :--- | :--- |
+| Chủ bàn nhập Host OTP | `INSERT invoices` (`OPEN`, `subtotal = 0`, `deposit_deducted` = cọc đã nộp) |
+| Chủ bàn gửi bếp (đợt 1, 2, 3...) | Tạo `orders` + `order_items`, gọi `InvoiceService.recalculate()` trong cùng transaction |
+| Khách / nhân viên hủy món | `order_items` → `CANCELLED`, `recalculate()` trừ món khỏi hóa đơn |
+| Chủ bàn bấm thanh toán | `OPEN` → `AWAITING_PAYMENT`, sinh VietQR khóa đúng `total_amount` |
+| Webhook xác nhận | `PAID` → Trigger 4 chuyển bàn `DIRTY`, đóng phiên và các đợt gọi món |
+
+---
+
+## 5. Máy Trạng Thái Của Phiếu Đặt Bàn (Reservation State Machine)
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: Đặt bàn cần cọc (nhóm >= 6 hoặc VIP) — sinh Host OTP & VietQR
+    [*] --> PENDING_ALLOCATION: Đặt bàn miễn cọc — sinh Host OTP
+
+    PENDING --> PENDING_ALLOCATION: Webhook ngân hàng xác nhận cọc VietQR
+    PENDING --> CANCELLED: Quá 30 phút không nộp cọc
+
+    PENDING_ALLOCATION --> CONFIRMED: AI gán bàn ở mốc T-60 phút, SMS mã bàn + Host OTP
+    PENDING_ALLOCATION --> CANCELLED: Khách tự hủy (hoàn cọc nếu trước 24h)
+
+    CONFIRMED --> CANCELLED: Khách tự hủy (hoàn cọc nếu trước 24h)
+    CONFIRMED --> SEATED: Chủ bàn quét QR bàn và nhập đúng Host OTP (check-in)
     CONFIRMED --> NO_SHOW: Quá giờ hẹn 20 phút không check-in (Tự động phạt cọc & nhả bàn)
 
     SEATED --> COMPLETED: Khách hoàn tất thanh toán tại bàn (Pay-at-table)
 ```
+
+| Trạng Thái | Ý Nghĩa | Trạng thái cọc (`deposit_status`) |
+| :--- | :--- | :--- |
+| **PENDING** | Chờ khách nộp cọc VietQR (tối đa 30 phút). | `PENDING` |
+| **PENDING_ALLOCATION** | Đã cọc hoặc được miễn cọc; chờ AI xếp bàn. | `PAID` hoặc `NONE` |
+| **CONFIRMED** | AI đã gán bàn, bàn chuyển 🟡 `RESERVED`. | `PAID` hoặc `NONE` |
+| **SEATED** | Chủ bàn đã check-in; phiên `table_sessions` mở, bàn 🔴 `OCCUPIED`. | `PAID` hoặc `NONE` |
+| **COMPLETED** | Hóa đơn `PAID`, cọc đã khấu trừ 100% (Trigger 4 cập nhật). | `PAID` hoặc `NONE` |
+| **CANCELLED** | Khách hủy hoặc quá hạn nộp cọc. | `REFUNDED` / `NONE` |
+| **NO_SHOW** | Quá 20 phút không check-in; bàn nhả về 🟢 `AVAILABLE`. | `FORFEITED` |
