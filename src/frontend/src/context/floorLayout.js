@@ -3,25 +3,33 @@
 // units: từng bàn đôi vật lý trên lưới (col, row).
 // tables: bàn logic mà khách ngồi, gồm 1..5 bàn đôi.
 
-export const GRID_COLS = 12;
 export const MAX_UNITS_PER_TABLE = 5; // tối đa 10 chỗ
 
-// Các khu vực (tạm thời 3 phòng — thêm phần tử để mở rộng), mỗi khu một lưới riêng (cùng số cột để bàn hiển thị cùng kích thước)
+// Các khu vực (tạm thời 3 phòng — thêm phần tử để mở rộng). Kích thước phòng (cols × rows ô bàn đôi)
+// ôm sát cách bố trí bàn; sau này cho phép cấu hình kích thước phòng.
 export const FLOOR_AREAS = [
-  { key: 'HG', name: 'Sảnh Hoàng Gia', rows: 5, top: 'QUẦY BAR & BẾP MỞ', door: 'CỬA CHÍNH' },
-  { key: 'SV', name: 'Sân Vườn Ngoài Trời', rows: 3, top: 'HỒ CẢNH QUAN', door: 'LỐI RA SÂN VƯỜN' },
-  { key: 'VIP', name: 'Phòng VIP Royal', rows: 3, top: 'TỦ RƯỢU RIÊNG', door: 'CỬA PHÒNG VIP' },
+  { key: 'HG', name: 'Sảnh Hoàng Gia', short: 'Hoàng Gia', cols: 9, rows: 6, door: 'CỬA CHÍNH' },
+  { key: 'SV', name: 'Sân Vườn Ngoài Trời', short: 'Sân Vườn', cols: 8, rows: 8, door: 'LỐI RA SÂN VƯỜN' },
+  {
+    key: 'VIP', name: 'Phòng VIP Royal', short: 'VIP Royal', cols: 9, rows: 7, door: 'CỬA PHÒNG VIP',
+    // Vật cản cố định trong phòng (không đặt bàn lên được)
+    blocks: [{ label: 'Quầy', col: 0, row: 0, w: 5, h: 4 }],
+  },
 ];
-export const rowsOf = (areaKey) => (FLOOR_AREAS.find(a => a.key === areaKey) || FLOOR_AREAS[0]).rows;
+const areaOf = (key) => FLOOR_AREAS.find(a => a.key === key) || FLOOR_AREAS[0];
+export const rowsOf = (key) => areaOf(key).rows;
+export const colsOf = (key) => areaOf(key).cols;
+const blockCells = (key) => (areaOf(key).blocks || []).flatMap(b =>
+  Array.from({ length: b.w * b.h }, (_, k) => `${b.col + (k % b.w)},${b.row + Math.floor(k / b.w)}`));
 
-// Dựng một dãy bàn thẳng hàng: [tên, số bàn đôi, cột bắt đầu] trên cùng một hàng
+// Bàn: [tên, số bàn đôi, cột, hàng, hướng ghép 'h' ngang | 'v' dọc]
 let unitSeq = 0;
-function lay(area, row, specs) {
+function lay(area, specs) {
   const units = [];
-  const tables = specs.map(([name, n, col]) => {
+  const tables = specs.map(([name, n, col, row, dir = 'h']) => {
     const ids = Array.from({ length: n }, (_, k) => {
       const id = `B${String(++unitSeq).padStart(2, '0')}`;
-      units.push({ id, area, col: col + k, row });
+      units.push({ id, area, col: dir === 'h' ? col + k : col, row: dir === 'v' ? row + k : row });
       return id;
     });
     return { id: `L-${name.replace(' ', '')}`, name, area, unitIds: ids, status: 'AVAILABLE' };
@@ -29,10 +37,18 @@ function lay(area, row, specs) {
   return { units, tables };
 }
 const parts = [
-  lay('HG', 1, [['HG 1', 1, 1], ['HG 2', 1, 3], ['HG 3', 2, 5], ['HG 4', 2, 8]]),
-  lay('HG', 3, [['HG 5', 3, 1], ['HG 6', 4, 5]]),
-  lay('SV', 1, [['SV 1', 2, 1], ['SV 2', 1, 4], ['SV 3', 3, 6]]),
-  lay('VIP', 1, [['VIP 1', 5, 1], ['VIP 2', 4, 7]]),
+  lay('HG', [
+    ['HG 1', 1, 1, 1], ['HG 2', 1, 3, 1], ['HG 3', 1, 5, 1], ['HG 4', 1, 7, 1],
+    ['HG 5', 2, 1, 4], ['HG 6', 2, 4, 4], ['HG 7', 2, 7, 3, 'v'],
+  ]),
+  lay('SV', [
+    ['SV 1', 3, 1, 1], ['SV 2', 2, 5, 1],
+    ['SV 3', 3, 1, 4, 'v'], ['SV 4', 1, 3, 3], ['SV 5', 2, 3, 5, 'v'],
+    ['SV 6', 1, 6, 4], ['SV 7', 1, 6, 6],
+  ]),
+  lay('VIP', [
+    ['VIP 1', 2, 6, 1], ['VIP 2', 3, 1, 5], ['VIP 3', 3, 5, 5],
+  ]),
 ];
 export const INITIAL_FLOOR = {
   units: parts.flatMap(p => p.units),
@@ -59,6 +75,9 @@ export function withLiveStatus(floor, tables, orders) {
         ...ft,
         tableId: t.id,
         depositPaid: t.depositPaid,
+        phone: t.phone,
+        source: t.source,
+        seatedAt: first ? new Date(first).toTimeString().slice(0, 5) : undefined,
         status: t.status,
         guests: t.guests,
         reserveTime: t.reserveTime,
@@ -87,11 +106,12 @@ export function bboxOf(table, floor) {
   };
 }
 
-const occupiedCells = (floor, area, exceptUnitIds = []) => new Set(
-  floor.units.filter(u => u.area === area && !exceptUnitIds.includes(u.id)).map(u => `${u.col},${u.row}`)
-);
+const occupiedCells = (floor, area, exceptUnitIds = []) => new Set([
+  ...floor.units.filter(u => u.area === area && !exceptUnitIds.includes(u.id)).map(u => `${u.col},${u.row}`),
+  ...blockCells(area),
+]);
 
-const inGrid = (area, c, r) => c >= 0 && r >= 0 && c < GRID_COLS && r < rowsOf(area);
+const inGrid = (area, c, r) => c >= 0 && r >= 0 && c < colsOf(area) && r < rowsOf(area);
 
 // Tên bàn mới trong khu: tiền tố khu + số tiếp theo (HG 7, SV 4, ...)
 const nextName = (floor, area) => {
@@ -200,9 +220,11 @@ export function addUnitTable(floor, area = 'HG') {
   const taken = occupiedCells(floor, area);
   const nextNum = Math.max(...floor.units.map(u => Number(u.id.slice(1)))) + 1;
   const uid = `B${String(nextNum).padStart(2, '0')}`;
-  for (let r = 1; r < rowsOf(area); r += 2) {
-    for (let c = 1; c < GRID_COLS - 1; c++) {
-      if (!taken.has(`${c},${r}`) && !taken.has(`${c - 1},${r}`) && !taken.has(`${c + 1},${r}`)) {
+  const free = (c, r) => !taken.has(`${c},${r}`);
+  for (let r = 0; r < rowsOf(area); r++) {
+    for (let c = 0; c < colsOf(area); c++) {
+      // ô trống và không chạm bàn khác (tránh trông như bàn ghép)
+      if (free(c, r) && free(c - 1, r) && free(c + 1, r) && free(c, r - 1) && free(c, r + 1)) {
         return {
           floor: {
             units: [...floor.units, { id: uid, area, col: c, row: r }],
@@ -215,3 +237,7 @@ export function addUnitTable(floor, area = 'HG') {
   }
   return { floor, error: 'Khu vực đã kín chỗ' };
 }
+
+// Sơ đồ mẫu nằm trong state của RestaurantProvider: khi file này đổi, tải lại trang
+// để không ghép dữ liệu bàn cũ (trong bộ nhớ) với kích thước phòng mới.
+if (import.meta.hot) import.meta.hot.decline();

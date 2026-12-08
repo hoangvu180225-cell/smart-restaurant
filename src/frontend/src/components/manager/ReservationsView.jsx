@@ -40,6 +40,15 @@ export default function ReservationsView() {
     }
   };
 
+  // Khách đến: bàn chuyển sang Đang ăn, mang theo thông tin khách của đơn đặt
+  const arrive = (res) => {
+    updateReservation(res.id, { status: 'ARRIVED' });
+    setTables(prev => prev.map(x => x.name === res.tableName ? {
+      ...x, status: 'OCCUPIED', guests: res.guests, customer: res.name, phone: res.phone,
+      depositPaid: res.deposit || 0, source: `Đặt trước · ${res.code}`, reserveTime: undefined,
+    } : x));
+  };
+
   const cancel = (res) => {
     updateReservation(res.id, { status: 'CANCELLED' });
     if (res.tableName && res.date === today) {
@@ -103,7 +112,7 @@ export default function ReservationsView() {
                     <td>
                       <div className="rv-actions">
                         {r.status === 'CONFIRMED' && (
-                          <button className="mg-btn-ghost small" onClick={() => updateReservation(r.id, { status: 'ARRIVED' })}>Khách đến</button>
+                          <button className="mg-btn-ghost small" onClick={() => arrive(r)}>Khách đến</button>
                         )}
                         {open && (
                           <button className="mg-icon-btn" title="Hủy đặt bàn" onClick={() => cancel(r)}><X size={15} /></button>

@@ -1,16 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Scissors, Save } from 'lucide-react';
-import FloorCanvas, { STATUS_META } from './FloorCanvas';
+import FloorCanvas, { STATUS_META, AreaTabs } from './FloorCanvas';
 import { seatsOf, FLOOR_AREAS, floorOfArea, withLiveStatus } from '../../context/floorLayout';
 import { useRestaurant } from '../../context/RestaurantContext';
 
 export default function TableConfigView() {
   const { floor: rawFloor, floorActions, tables, orders } = useRestaurant();
   const floor = withLiveStatus(rawFloor, tables, orders);
-  const [selectedId, setSelectedId] = useState('L-HG6');
+  const [selectedId, setSelectedId] = useState('L-HG5');
   const [nameDraft, setNameDraft] = useState('');
   const [message, setMessage] = useState(null);
   const selected = floor.tables.find(t => t.id === selectedId) || null;
+  const [areaKey, setAreaKey] = useState('HG');
+  const area = FLOOR_AREAS.find(a => a.key === areaKey) || FLOOR_AREAS[0];
+  const changeArea = (key) => {
+    setAreaKey(key);
+    setSelectedId(floor.tables.find(t => t.area === key)?.id || null);
+  };
 
   useEffect(() => { setNameDraft(selected ? selected.name : ''); }, [selectedId, selected?.name]);
 
@@ -45,25 +51,27 @@ export default function TableConfigView() {
       <section className="mg-card mg-floor-canvas-card">
         {message && <div className={`mg-toast ${message.type}`}>{message.text}</div>}
 
-        {FLOOR_AREAS.map(area => (
-          <div key={area.key} className="mg-area-block">
-            <div className="mg-area-head">
-              <strong>{area.name}</strong>
-              <button className="mg-btn-ghost small" onClick={() => onAdd(area.key)}><Plus size={14} /> Thêm bàn đôi</button>
-            </div>
-            <div className="mg-floor-room editable">
-              <FloorCanvas
-                floor={floorOfArea(floor, area.key)}
-                rows={area.rows}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                editable
-                onJoin={onJoin}
-                onMove={onMove}
-              />
-            </div>
-          </div>
-        ))}
+        <div className="mg-card-head">
+          <AreaTabs value={area.key} onChange={changeArea} floor={floor} />
+          <button className="mg-btn-ghost small" onClick={() => onAdd(area.key)}><Plus size={14} /> Thêm bàn đôi</button>
+        </div>
+        <div className="mg-area-head">
+          <strong>{area.name}</strong>
+          <span className="mg-muted">Phòng {area.cols} × {area.rows} ô bàn đôi</span>
+        </div>
+        <div className="mg-floor-room editable">
+          <FloorCanvas
+            floor={floorOfArea(floor, area.key)}
+            cols={area.cols}
+            rows={area.rows}
+            blocks={area.blocks}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            editable
+            onJoin={onJoin}
+            onMove={onMove}
+          />
+        </div>
       </section>
 
       <aside className="mg-side">
@@ -93,18 +101,16 @@ export default function TableConfigView() {
         </section>
 
         <section className="mg-card">
-          <h3 className="mg-side-title">Danh sách bàn ({floor.tables.length})</h3>
+          <h3 className="mg-side-title">Danh sách bàn · {area.short} ({floor.tables.filter(t => t.area === area.key).length})</h3>
           <div className="mg-table-list">
-            {FLOOR_AREAS.flatMap(area => [
-              <span key={area.key} className="mg-tl-group">{area.name}</span>,
-              ...floor.tables.filter(t => t.area === area.key).map(t => (
+            {floor.tables.filter(t => t.area === area.key).map(t => (
               <button key={t.id} className={`mg-table-list-row ${t.id === selectedId ? 'active' : ''}`} onClick={() => setSelectedId(t.id)}>
                 <span className={`mg-dot ${STATUS_META[t.status].cls}`} />
                 <span className="mg-tl-name">{t.name}</span>
                 <span className="mg-tl-seats">{seatsOf(t)} chỗ</span>
                 {t.unitIds.length > 1 && <span className="mg-tl-tag">Ghép {t.unitIds.length}</span>}
               </button>
-            ))])}
+            ))}
           </div>
         </section>
       </aside>

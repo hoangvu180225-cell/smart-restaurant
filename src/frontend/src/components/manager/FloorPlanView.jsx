@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users, Clock, ExternalLink, Settings2, AlertTriangle, DoorOpen, Phone, CalendarClock, Sparkles } from 'lucide-react';
-import FloorCanvas, { STATUS_META } from './FloorCanvas';
+import FloorCanvas, { STATUS_META, AreaTabs } from './FloorCanvas';
 import { seatsOf, FLOOR_AREAS, floorOfArea, withLiveStatus } from '../../context/floorLayout';
 import { useRestaurant } from '../../context/RestaurantContext';
 
@@ -13,8 +13,16 @@ export default function FloorPlanView({ onOpenConfig }) {
   const navigate = useNavigate();
   const { floor: rawFloor, tables, orders, reservations, setTables } = useRestaurant();
   const floor = withLiveStatus(rawFloor, tables, orders);
-  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get('table') || 'L-HG3');
+  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get('table') || 'L-HG5');
   const selected = floor.tables.find(t => t.id === selectedId) || floor.tables[0];
+  const [areaKey, setAreaKey] = useState(selected.area);
+  const area = FLOOR_AREAS.find(a => a.key === areaKey) || FLOOR_AREAS[0];
+  const sub = floorOfArea(floor, area.key);
+  const changeArea = (key) => {
+    setAreaKey(key);
+    const first = floor.tables.find(t => t.area === key);
+    if (first) setSelectedId(first.id);
+  };
 
   const count = (st) => floor.tables.filter(t => t.status === st).length;
   const totalSeats = floor.tables.reduce((s, t) => s + seatsOf(t), 0);
@@ -37,32 +45,25 @@ export default function FloorPlanView({ onOpenConfig }) {
     <main className="mg-content mg-floor">
       <section className="mg-card mg-floor-canvas-card">
         <div className="mg-card-head">
-          <div className="mg-legend-items">
-            {Object.entries(STATUS_META).map(([k, m]) => (
-              <span key={k} className={`mg-legend-item ${m.cls}`}><i /> {m.label}</span>
-            ))}
-          </div>
+          <AreaTabs value={area.key} onChange={changeArea} floor={floor} />
           <span className="mg-live-pill">● Đồng bộ trực tiếp</span>
         </div>
 
-        {FLOOR_AREAS.map(area => {
-          const sub = floorOfArea(floor, area.key);
-          const free = sub.tables.filter(t => t.status === 'AVAILABLE').length;
-          return (
-            <div key={area.key} className="mg-area-block">
-              <div className="mg-area-head">
-                <strong>{area.name}</strong>
-                <span className="mg-muted">{sub.tables.length} bàn · {sub.tables.reduce((n, t) => n + seatsOf(t), 0)} chỗ · {free} trống</span>
-              </div>
-              <div className="mg-floor-room">
-                <div className="mg-room-bar">{area.top}</div>
-                <FloorCanvas floor={sub} rows={area.rows} selectedId={selected.id} onSelect={setSelectedId} />
-                <div className="mg-room-door"><DoorOpen size={14} /> {area.door}</div>
-              </div>
-            </div>
-          );
-        })}
+        <div className="mg-area-head">
+          <strong>{area.name}</strong>
+          <span className="mg-muted">{sub.tables.length} bàn · {sub.tables.reduce((n, t) => n + seatsOf(t), 0)} chỗ</span>
+        </div>
+        <div className="mg-floor-room">
+          <FloorCanvas floor={sub} cols={area.cols} rows={area.rows}
+            blocks={area.blocks} selectedId={selected.id} onSelect={setSelectedId} />
+          <div className="mg-room-door"><DoorOpen size={14} /> {area.door}</div>
+        </div>
 
+        <div className="mg-legend-items mg-legend-bottom">
+          {Object.entries(STATUS_META).map(([k, m]) => (
+            <span key={k} className={`mg-legend-item ${m.cls}`}><i /> {m.label}</span>
+          ))}
+        </div>
       </section>
 
       <aside className="mg-side">
@@ -90,8 +91,7 @@ export default function FloorPlanView({ onOpenConfig }) {
             <span className={`mg-status-pill ${meta.cls}`}>● {meta.label}</span>
           </div>
           <div className="mg-sel-meta">
-            <span><Users size={14} /> {seatsOf(selected)} chỗ{selected.status === 'OCCUPIED' && selected.guests ? ` · ${selected.guests} khách` : ''}</span>
-            {selected.status === 'OCCUPIED' && selected.minutes && <span><Clock size={14} /> Ngồi {selected.minutes} phút</span>}
+            <span><Users size={14} /> {seatsOf(selected)} chỗ · {selected.unitIds.length} bàn đôi</span>
           </div>
 
           {/* Bàn đặt trước: ai đặt, mấy người, mấy giờ */}
@@ -106,6 +106,20 @@ export default function FloorPlanView({ onOpenConfig }) {
                 {booking && <><dt>Đặt cọc</dt><dd>{booking.deposit ? fmt(booking.deposit) : 'Không'}</dd></>}
               </dl>
               {booking?.note && <p className="tb-note">“{booking.note}”</p>}
+            </div>
+          )}
+
+          {/* Bàn đang ăn: thông tin khách */}
+          {selected.status === 'OCCUPIED' && (
+            <div className="tb-info guest">
+              <div className="tb-info-head"><Users size={15} /> Khách đang ngồi</div>
+              <dl className="tb-dl">
+                <dt>Chủ bàn</dt><dd>{selected.guestName || 'Khách lẻ'}</dd>
+                <dt>Điện thoại</dt><dd>{selected.phone ? <><Phone size={12} /> {selected.phone}</> : '—'}</dd>
+                <dt>Số người</dt><dd>{selected.guests ? `${selected.guests} / ${seatsOf(selected)} chỗ` : '—'}</dd>
+                <dt>Vào lúc</dt><dd>{selected.seatedAt ? `${selected.seatedAt} · ${selected.minutes} phút` : '—'}</dd>
+                {selected.source && <><dt>Nguồn</dt><dd>{selected.source}</dd></>}
+              </dl>
             </div>
           )}
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, LayoutGrid, Bell, Clock, Maximize2, Users, UtensilsCrossed, Settings2, CalendarClock } from 'lucide-react';
+import { BarChart3, LayoutGrid, Bell, Clock, Maximize2, Users, UtensilsCrossed, Settings2, CalendarClock, Contact } from 'lucide-react';
 import { useRestaurant } from '../context/RestaurantContext';
 import OverviewView from '../components/manager/OverviewView';
 import FloorPlanView from '../components/manager/FloorPlanView';
@@ -8,11 +8,13 @@ import TableConfigView from '../components/manager/TableConfigView';
 import StaffAccountsView from '../components/manager/StaffAccountsView';
 import MenuConfigView from '../components/manager/MenuConfigView';
 import ReservationsView from '../components/manager/ReservationsView';
+import CustomersView from '../components/manager/CustomersView';
 
-// Các màn của phân hệ Quản lý; ?view=overview|reservations|floor|tables|menu|staff mở thẳng màn tương ứng
+// Các màn của phân hệ Quản lý; ?view=overview|reservations|customers|floor|tables|menu|staff mở thẳng màn tương ứng
 const SCREENS = [
   { key: 'OVERVIEW', param: 'overview', label: 'Tổng quan', title: 'Dashboard Tổng Quan Ca Trực', crumb: 'Dashboard tổng quan', icon: BarChart3 },
   { key: 'RESERVATIONS', param: 'reservations', label: 'Đặt bàn', title: 'Quản Lý Đặt Bàn', crumb: 'Đặt bàn', icon: CalendarClock },
+  { key: 'CUSTOMERS', param: 'customers', label: 'Khách hàng', title: 'Quản Lý Khách Hàng & Hội Viên', crumb: 'Khách hàng', icon: Contact },
   { key: 'FLOOR_MAP', param: 'floor', label: 'Sơ đồ bàn', title: 'Sơ Đồ Mặt Bằng 2D', crumb: 'Sơ đồ mặt bằng', icon: LayoutGrid },
   { key: 'TABLES', param: 'tables', label: 'Cấu hình bàn', title: 'Cấu Hình Bàn & Ghép Bàn', crumb: 'Cấu hình bàn', icon: Settings2 },
   { key: 'MENU', param: 'menu', label: 'Thực đơn', title: 'Cấu Hình Thực Đơn', crumb: 'Cấu hình thực đơn', icon: UtensilsCrossed },
@@ -95,6 +97,7 @@ export default function ManagerDashboardPage() {
 
         {activeScreen === 'OVERVIEW' && <OverviewView onOpenScreen={setActiveScreen} />}
         {activeScreen === 'RESERVATIONS' && <ReservationsView />}
+        {activeScreen === 'CUSTOMERS' && <CustomersView />}
         {activeScreen === 'FLOOR_MAP' && <FloorPlanView onOpenConfig={() => setActiveScreen('TABLES')} />}
         {activeScreen === 'TABLES' && <TableConfigView />}
         {activeScreen === 'MENU' && <MenuConfigView />}

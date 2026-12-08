@@ -1,5 +1,5 @@
 import React, { useRef, useState, useLayoutEffect } from 'react';
-import { GRID_COLS, seatsOf, bboxOf, unitMap } from '../../context/floorLayout';
+import { FLOOR_AREAS, seatsOf, bboxOf, unitMap } from '../../context/floorLayout';
 
 export const CELL = 72;
 const GAP = 12;
@@ -12,15 +12,33 @@ export const STATUS_META = {
   DIRTY: { label: 'Đang dọn', cls: 'fs-dirty' },
 };
 
+/** Thanh chọn khu vực (sàn) */
+export function AreaTabs({ value, onChange, floor }) {
+  return (
+    <div className="mg-area-tabs" role="tablist">
+      {FLOOR_AREAS.map(a => {
+        const ts = floor.tables.filter(t => t.area === a.key);
+        const free = ts.filter(t => t.status === 'AVAILABLE').length;
+        return (
+          <button key={a.key} role="tab" aria-selected={value === a.key} className={`mg-area-tab ${value === a.key ? 'active' : ''}`} onClick={() => onChange(a.key)}>
+            <span>{a.short}</span>
+            <em>{free}/{ts.length} trống</em>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * Vẽ sơ đồ bàn đôi trên lưới. Bàn ghép = các bàn đôi liền kề cùng màu, nối bằng đường đứt.
  * editable: cho phép kéo thả (thả lên bàn khác = ghép, thả vào ô trống = di chuyển).
  */
-export default function FloorCanvas({ floor, rows = 5, selectedId, onSelect, editable = false, onMove, onJoin }) {
+export default function FloorCanvas({ floor, cols = 10, rows = 3, blocks = [], selectedId, onSelect, editable = false, onMove, onJoin }) {
   const canvasRef = useRef(null);
   const fitRef = useRef(null);
   const dragRef = useRef(null);
-  const W = GRID_COLS * CELL;
+  const W = cols * CELL;
   const H = rows * CELL;
   // Co sơ đồ cho vừa khung chứa (không phóng to quá 100%)
   const [scale, setScale] = useState(1);
@@ -60,14 +78,19 @@ export default function FloorCanvas({ floor, rows = 5, selectedId, onSelect, edi
   };
 
   return (
-    <div ref={fitRef} className="floor-fit" style={{ height: H * scale }}>
+    <div ref={fitRef} className="floor-fit" style={{ width: W, height: H * scale }}>
     <div
       ref={canvasRef}
       className={`floor-canvas ${editable ? 'is-editable' : ''}`}
-      style={{ width: W, height: H, '--cell': `${CELL}px`, transform: `scale(${scale})`, transformOrigin: 'top left', marginLeft: scale < 1 ? 0 : 'auto', marginRight: scale < 1 ? 0 : 'auto' }}
+      style={{ width: W, height: H, '--cell': `${CELL}px`, transform: `scale(${scale})`, transformOrigin: 'top left' }}
       onDragOver={editable ? (e) => e.preventDefault() : undefined}
       onDrop={editable ? handleDrop : undefined}
     >
+      {blocks.map(b => (
+        <div key={b.label} className="floor-block" style={{ left: b.col * CELL + GAP / 2, top: b.row * CELL + GAP / 2, width: b.w * CELL - GAP, height: b.h * CELL - GAP }}>
+          {b.label}
+        </div>
+      ))}
       {floor.tables.map(table => {
         const meta = STATUS_META[table.status] || STATUS_META.AVAILABLE;
         const mine = new Set(table.unitIds.map(id => `${umap[id].col},${umap[id].row}`));
@@ -123,7 +146,9 @@ export default function FloorCanvas({ floor, rows = 5, selectedId, onSelect, edi
               }}
             >
               <strong>{table.name}</strong>
-              <span>{seatsOf(table)} chỗ{table.unitIds.length > 1 ? ' · ghép' : ''}</span>
+              {box.maxCol === box.minCol && table.unitIds.length > 1
+                ? <><span>{seatsOf(table)} chỗ</span><span>ghép</span></>
+                : <span>{seatsOf(table)} chỗ{table.unitIds.length > 1 ? ' · ghép' : ''}</span>}
             </div>
           </React.Fragment>
         );
