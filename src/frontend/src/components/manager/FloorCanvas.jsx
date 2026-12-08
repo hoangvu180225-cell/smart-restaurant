@@ -1,0 +1,117 @@
+import React, { useRef } from 'react';
+import { GRID_COLS, GRID_ROWS, seatsOf, bboxOf, unitMap } from '../../context/floorLayout';
+
+export const CELL = 72;
+const GAP = 12;
+const UNIT = CELL - GAP;
+
+export const STATUS_META = {
+  AVAILABLE: { label: 'Trống', cls: 'fs-available' },
+  OCCUPIED: { label: 'Đang ăn', cls: 'fs-occupied' },
+  RESERVED: { label: 'Đã đặt', cls: 'fs-reserved' },
+  DIRTY: { label: 'Đang dọn', cls: 'fs-dirty' },
+};
+
+/**
+ * Vẽ sơ đồ bàn đôi trên lưới. Bàn ghép = các bàn đôi liền kề cùng màu, nối bằng đường đứt.
+ * editable: cho phép kéo thả (thả lên bàn khác = ghép, thả vào ô trống = di chuyển).
+ */
+export default function FloorCanvas({ floor, selectedId, onSelect, editable = false, onMove, onJoin }) {
+  const canvasRef = useRef(null);
+  const dragRef = useRef(null);
+  const umap = unitMap(floor);
+  const ownerOf = Object.fromEntries(floor.tables.flatMap(t => t.unitIds.map(u => [u, t.id])));
+  const cellOwner = Object.fromEntries(floor.units.map(u => [`${u.col},${u.row}`, ownerOf[u.id]]));
+
+  const handleDragStart = (e, table, unit) => {
+    const box = bboxOf(table, floor);
+    dragRef.current = { tableId: table.id, offCol: unit.col - box.minCol, offRow: unit.row - box.minRow };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', table.id);
+    onSelect?.(table.id);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag || !canvasRef.current) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const col = Math.floor((e.clientX - rect.left) / CELL);
+    const row = Math.floor((e.clientY - rect.top) / CELL);
+    const target = cellOwner[`${col},${row}`];
+    if (target && target !== drag.tableId) onJoin?.(drag.tableId, target);
+    else if (!target) onMove?.(drag.tableId, col - drag.offCol, row - drag.offRow);
+  };
+
+  return (
+    <div
+      ref={canvasRef}
+      className={`floor-canvas ${editable ? 'is-editable' : ''}`}
+      style={{ width: GRID_COLS * CELL, height: GRID_ROWS * CELL, '--cell': `${CELL}px` }}
+      onDragOver={editable ? (e) => e.preventDefault() : undefined}
+      onDrop={editable ? handleDrop : undefined}
+    >
+      {floor.tables.map(table => {
+        const meta = STATUS_META[table.status] || STATUS_META.AVAILABLE;
+        const mine = new Set(table.unitIds.map(id => `${umap[id].col},${umap[id].row}`));
+        const has = (c, r) => mine.has(`${c},${r}`);
+        const box = bboxOf(table, floor);
+        const isSel = selectedId === table.id;
+
+        return (
+          <React.Fragment key={table.id}>
+            {table.unitIds.map(uid => {
+              const u = umap[uid];
+              const right = has(u.col + 1, u.row);
+              const below = has(u.col, u.row + 1);
+              const left = has(u.col - 1, u.row);
+              const above = has(u.col, u.row - 1);
+              // 2 ghế cho mỗi bàn đôi, đặt ở cạnh còn trống (ưu tiên trên/dưới)
+              const sides = [!above && 'top', !below && 'bottom', !left && 'left', !right && 'right'].filter(Boolean).slice(0, 2);
+              return (
+                <div
+                  key={uid}
+                  className={`floor-unit ${meta.cls} ${isSel ? 'selected' : ''} ${left ? 'seam-left' : ''} ${above ? 'seam-top' : ''}`}
+                  style={{
+                    left: u.col * CELL + GAP / 2 - (left ? GAP / 2 : 0),
+                    top: u.row * CELL + GAP / 2 - (above ? GAP / 2 : 0),
+                    width: UNIT + (right ? GAP / 2 : 0) + (left ? GAP / 2 : 0),
+                    height: UNIT + (below ? GAP / 2 : 0) + (above ? GAP / 2 : 0),
+                    borderTopLeftRadius: left || above ? 0 : 10,
+                    borderTopRightRadius: right || above ? 0 : 10,
+                    borderBottomLeftRadius: left || below ? 0 : 10,
+                    borderBottomRightRadius: right || below ? 0 : 10,
+                    borderLeftWidth: left ? 0 : undefined,
+                    borderTopWidth: above ? 0 : undefined,
+                    borderRightWidth: right ? 0 : undefined,
+                    borderBottomWidth: below ? 0 : undefined,
+                  }}
+                  draggable={editable}
+                  onDragStart={editable ? (e) => handleDragStart(e, table, u) : undefined}
+                  onClick={() => onSelect?.(table.id)}
+                  title={`${table.name} · bàn đôi ${uid}`}
+                >
+                  {sides.map(s => <span key={s} className={`floor-chair chair-${s}`} />)}
+                  {editable && <span className="floor-unit-id">{uid}</span>}
+                </div>
+              );
+            })}
+            <div
+              className={`floor-table-label ${meta.cls}`}
+              style={{
+                left: box.minCol * CELL,
+                top: box.minRow * CELL,
+                width: (box.maxCol - box.minCol + 1) * CELL,
+                height: (box.maxRow - box.minRow + 1) * CELL,
+              }}
+            >
+              <strong>{table.name}</strong>
+              <span>{seatsOf(table)} chỗ{table.unitIds.length > 1 ? ' · ghép' : ''}</span>
+            </div>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}

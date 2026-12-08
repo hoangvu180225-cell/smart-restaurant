@@ -3,7 +3,7 @@ import { Crown, Gift, Percent, ShieldCheck } from 'lucide-react';
 
 export default function MemberPrivileges() {
   return (
-    <section className="member-privileges-section">
+    <section className="member-privileges-section" id="membership">
       <div className="member-container">
         <div className="loyalty-card-wrapper">
           {/* Left: Invitation Details */}

@@ -1,17 +1,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import * as Floor from './floorLayout';
 
 const RestaurantContext = createContext();
 
 export const INITIAL_TABLES = [
-  { id: 'T01', name: 'Bàn 01', area: 'Sảnh Hoàng Gia', capacity: 2, status: 'AVAILABLE', x: 15, y: 25 },
-  { id: 'T02', name: 'Bàn 02', area: 'Sảnh Hoàng Gia', capacity: 2, status: 'AVAILABLE', x: 38, y: 25 },
-  { id: 'T03', name: 'Bàn 03', area: 'Sảnh Hoàng Gia', capacity: 4, status: 'OCCUPIED', x: 62, y: 25, guests: 3, hostOtp: '8921', depositPaid: 500000 },
-  { id: 'T04', name: 'Bàn 04', area: 'Sảnh Hoàng Gia', capacity: 4, status: 'OCCUPIED', x: 85, y: 25, guests: 4, hostOtp: '4512', depositPaid: 500000 },
-  { id: 'T05', name: 'Bàn 05', area: 'Sảnh Hoàng Gia', capacity: 6, status: 'RESERVED', x: 25, y: 65, reserveTime: '19:00', customer: 'Nguyễn Văn A' },
-  { id: 'T06', name: 'Bàn 06', area: 'Sảnh Hoàng Gia', capacity: 8, status: 'DIRTY', x: 50, y: 65 },
-  { id: 'V01', name: 'Bàn Vườn 01', area: 'Sân Vườn Ngoài Trời', capacity: 4, status: 'AVAILABLE', x: 75, y: 65 },
-  { id: 'VIP01', name: 'VIP Room A', area: 'Phòng VIP Royal', capacity: 12, status: 'RESERVED', x: 20, y: 88, reserveTime: '18:30', customer: 'VIP Khách Đoàn' },
-  { id: 'VIP02', name: 'VIP Room B', area: 'Phòng VIP Royal', capacity: 8, status: 'AVAILABLE', x: 60, y: 88 },
+  { id: 'T01', name: 'HG 1', area: 'Sảnh Hoàng Gia', capacity: 2, status: 'AVAILABLE', x: 15, y: 25 },
+  { id: 'T02', name: 'HG 2', area: 'Sảnh Hoàng Gia', capacity: 2, status: 'AVAILABLE', x: 38, y: 25 },
+  { id: 'T03', name: 'HG 3', area: 'Sảnh Hoàng Gia', capacity: 4, status: 'OCCUPIED', x: 62, y: 25, guests: 3, hostOtp: '8921', depositPaid: 500000 },
+  { id: 'T04', name: 'HG 4', area: 'Sảnh Hoàng Gia', capacity: 4, status: 'OCCUPIED', x: 85, y: 25, guests: 4, hostOtp: '4512', depositPaid: 500000 },
+  { id: 'T05', name: 'HG 5', area: 'Sảnh Hoàng Gia', capacity: 6, status: 'RESERVED', x: 25, y: 65, reserveTime: '19:00', customer: 'Nguyễn Văn A' },
+  { id: 'T06', name: 'HG 6', area: 'Sảnh Hoàng Gia', capacity: 8, status: 'DIRTY', x: 50, y: 65 },
+  { id: 'V01', name: 'SV 1', area: 'Sân Vườn Ngoài Trời', capacity: 4, status: 'AVAILABLE', x: 75, y: 65 },
+  { id: 'V02', name: 'SV 2', area: 'Sân Vườn Ngoài Trời', capacity: 2, status: 'AVAILABLE', x: 85, y: 65 },
+  { id: 'V03', name: 'SV 3', area: 'Sân Vườn Ngoài Trời', capacity: 6, status: 'DIRTY', x: 92, y: 65 },
+  { id: 'VIP01', name: 'VIP 1', area: 'Phòng VIP Royal', capacity: 12, status: 'RESERVED', x: 20, y: 88, reserveTime: '18:30', customer: 'VIP Khách Đoàn' },
+  { id: 'VIP02', name: 'VIP 2', area: 'Phòng VIP Royal', capacity: 8, status: 'AVAILABLE', x: 60, y: 88 },
 ];
 
 export const INITIAL_MENU = [
@@ -131,12 +134,12 @@ export const INITIAL_ORDERS = [
   {
     id: 'ORD-101',
     tableId: 'T03',
-    tableName: 'Bàn 03',
+    tableName: 'HG 3',
     guestCount: 3,
-    createdAt: new Date(Date.now() - 14 * 60 * 1000).toISOString(),
+    createdAt: new Date(Date.now() - 18 * 60 * 1000).toISOString(),
     station: 'Bếp Nóng',
     items: [
-      { id: 'item-1', menuId: 'm4', name: 'Gỏi Ngó Sen Tai Heo Giòn', qty: 1, price: 185000, station: 'Bếp Lạnh', status: 'READY', orderedBy: 'Hoàng (Host)', note: 'Ít ớt' },
+      { id: 'item-1', menuId: 'm4', name: 'Gỏi Ngó Sen Tai Heo Giòn', qty: 1, price: 185000, station: 'Bếp Lạnh', status: 'SERVED', orderedBy: 'Hoàng (Host)', note: 'Ít ớt' },
       { id: 'item-2', menuId: 'm2', name: 'Giao Set Menu (Bò Wagyu Úc)', qty: 2, price: 950000, station: 'Bếp Nóng', status: 'COOKING', orderedBy: 'Minh Thảo', note: 'Thịt chín vừa Medium' },
       { id: 'item-3', menuId: 'm9', name: 'Sommelier Wine Pairing (4 Ly)', qty: 1, price: 650000, station: 'Quầy Bar', status: 'READY', orderedBy: 'Hoàng (Host)', note: 'Phục vụ kèm tráng miệng' }
     ]
@@ -144,7 +147,7 @@ export const INITIAL_ORDERS = [
   {
     id: 'ORD-102',
     tableId: 'T04',
-    tableName: 'Bàn 04',
+    tableName: 'HG 4',
     guestCount: 4,
     createdAt: new Date(Date.now() - 4 * 60 * 1000).toISOString(),
     station: 'Bếp Nóng',
@@ -153,12 +156,24 @@ export const INITIAL_ORDERS = [
       { id: 'item-5', menuId: 'm1', name: 'Khởi Set Menu (Cá chẽm sốt khế)', qty: 2, price: 790000, station: 'Bếp Nóng', status: 'PENDING', orderedBy: 'Anh Tuấn', note: '' },
       { id: 'item-6', menuId: 'm8', name: 'Château Margaux Grand Cru 2018', qty: 1, price: 2450000, station: 'Quầy Bar', status: 'COOKING', orderedBy: 'Vũ Khách VIP', note: 'Decant 15 phút' }
     ]
+  },
+  {
+    id: 'ORD-103',
+    tableId: 'T03',
+    tableName: 'HG 3',
+    guestCount: 3,
+    createdAt: new Date(Date.now() - 9 * 60 * 1000).toISOString(),
+    station: 'Bếp Nóng',
+    items: [
+      { id: 'item-7', menuId: 'm5', name: 'Súp Bào Ngư Nấm Đông Cô Thượng Hạng', qty: 2, price: 350000, station: 'Bếp Nóng', status: 'PENDING', orderedBy: 'Minh Thảo', note: '' },
+      { id: 'item-8', menuId: 'm10', name: 'Trà Hoa Sen Cung Đình Huế', qty: 3, price: 95000, station: 'Quầy Bar', status: 'PENDING', orderedBy: 'Hoàng (Host)', note: 'Ít đường' }
+    ]
   }
 ];
 
 export const INITIAL_SERVICE_CALLS = [
-  { id: 'SRV-01', tableId: 'T04', tableName: 'Bàn 04', type: 'Thêm đá & Khăn lạnh', time: '3 phút trước', status: 'PENDING' },
-  { id: 'SRV-02', tableId: 'T03', tableName: 'Bàn 03', type: 'Gọi nhân viên tư vấn rượu', time: '12 phút trước', status: 'RESOLVED' }
+  { id: 'SRV-01', tableId: 'T04', tableName: 'HG 4', type: 'Thêm đá & Khăn lạnh', time: '3 phút trước', status: 'PENDING' },
+  { id: 'SRV-02', tableId: 'T03', tableName: 'HG 3', type: 'Gọi nhân viên tư vấn rượu', time: '12 phút trước', status: 'RESOLVED' }
 ];
 
 export const INITIAL_AUDIT_LOGS = [
@@ -168,6 +183,54 @@ export const INITIAL_AUDIT_LOGS = [
   { id: 'LOG-4', time: '14:52:18', action: 'KDS_STATUS_CHANGE', detail: 'Bếp trạm Bò Wagyu chuyển sang COOKING - Đã khóa quyền tự hủy của khách', actor: 'Kitchen Display', triggerVerified: true }
 ];
 
+export const INITIAL_STAFF = [
+  { id: 'NV01', name: 'Trần Văn Quản', role: 'MANAGER', phone: '0903 112 456', shift: 'Ca tối', status: 'ACTIVE', lastLogin: 'Đang trực' },
+  { id: 'NV02', name: 'Lê Minh', role: 'WAITER', phone: '0912 334 778', shift: 'Ca tối', status: 'ACTIVE', lastLogin: 'Đang trực' },
+  { id: 'NV03', name: 'Phạm Thu Hà', role: 'CASHIER', phone: '0987 221 093', shift: 'Ca tối', status: 'ACTIVE', lastLogin: 'Đang trực' },
+  { id: 'NV04', name: 'Nguyễn Đức Bếp', role: 'CHEF', phone: '0938 445 120', shift: 'Ca tối', status: 'ACTIVE', lastLogin: 'Đang trực' },
+  { id: 'NV05', name: 'Võ Hoài An', role: 'WAITER', phone: '0905 667 812', shift: 'Ca sáng', status: 'ACTIVE', lastLogin: 'Hôm nay 14:02' },
+  { id: 'NV06', name: 'Đặng Quốc Bảo', role: 'CHEF', phone: '0977 102 334', shift: 'Ca sáng', status: 'ACTIVE', lastLogin: 'Hôm nay 13:40' },
+  { id: 'NV07', name: 'Hồ Ngọc Mai', role: 'WAITER', phone: '0918 556 290', shift: 'Ca sáng', status: 'LOCKED', lastLogin: '28/10/2026' },
+];
+
+
+// Khu vực nhà hàng — dùng chung cho Homepage (đặt bàn) và Dashboard (công suất theo khu)
+export const AREAS = ['Sảnh Hoàng Gia', 'Sân Vườn Ngoài Trời', 'Phòng VIP Royal'];
+
+const todayISO = () => new Date().toISOString().split('T')[0];
+const minutesAgo = (m) => new Date(Date.now() - m * 60 * 1000).toISOString();
+
+// Đặt bàn: khách tạo từ Homepage, quản lý xếp bàn trên Dashboard
+export const INITIAL_RESERVATIONS = [
+  { id: 'R-1001', code: 'SR-240931', name: 'Khách đoàn Công ty An Phát', phone: '0903 555 210', date: todayISO(), time: '18:30', guests: 12, area: 'Phòng VIP Royal', tableName: 'VIP 1', deposit: 1000000, status: 'CONFIRMED', note: 'Tiệc tri ân khách hàng', source: 'Hotline' },
+  { id: 'R-1002', code: 'SR-240977', name: 'Nguyễn Văn A', phone: '0912 345 678', date: todayISO(), time: '19:00', guests: 6, area: 'Sảnh Hoàng Gia', tableName: 'HG 5', deposit: 200000, status: 'CONFIRMED', note: 'Sinh nhật, cần bánh kem', source: 'Website' },
+  { id: 'R-1003', code: 'SR-241015', name: 'Chị Lan Anh', phone: '0987 112 233', date: todayISO(), time: '20:00', guests: 4, area: 'Sân Vườn Ngoài Trời', tableName: '', deposit: 0, status: 'PENDING', note: '', source: 'Website' },
+  { id: 'R-1004', code: 'SR-241042', name: 'Anh Đình Trọng', phone: '0935 778 899', date: todayISO(), time: '21:00', guests: 2, area: 'Sảnh Hoàng Gia', tableName: '', deposit: 0, status: 'PENDING', note: 'Bàn gần cửa sổ', source: 'Website' },
+];
+
+// Hóa đơn đã thanh toán trong ngày (dữ liệu mẫu) — nguồn tính doanh thu & món bán chạy
+const pay = (id, mins, tableName, area, guests, method, items) => ({
+  id, tableName, area, guests, method, paidAt: minutesAgo(mins), items,
+  amount: items.reduce((s, i) => s + i.qty * i.price, 0),
+});
+export const INITIAL_PAYMENTS = [
+  pay('HD-0381', 290, 'HG 2', 'Sảnh Hoàng Gia', 2, 'VietQR', [{ menuId: 'm1', name: 'Khởi Set Menu', qty: 2, price: 790000 }, { menuId: 'm10', name: 'Trà Hoa Sen Cung Đình Huế', qty: 2, price: 95000 }]),
+  pay('HD-0382', 255, 'SV 1', 'Sân Vườn Ngoài Trời', 4, 'Thẻ', [{ menuId: 'm2', name: 'Giao Set Menu', qty: 4, price: 950000 }, { menuId: 'm4', name: 'Gỏi Ngó Sen Tai Heo Giòn', qty: 2, price: 185000 }]),
+  pay('HD-0383', 230, 'HG 6', 'Sảnh Hoàng Gia', 6, 'VietQR', [{ menuId: 'm3', name: 'Thịnh Set Menu', qty: 6, price: 1250000 }, { menuId: 'm9', name: 'Sommelier Wine Pairing (4 Ly)', qty: 1, price: 650000 }]),
+  pay('HD-0384', 190, 'HG 1', 'Sảnh Hoàng Gia', 2, 'Tiền mặt', [{ menuId: 'm6', name: 'Thăn Bò Wagyu Úc Truffle Đen', qty: 2, price: 1250000 }, { menuId: 'm5', name: 'Súp Bào Ngư Nấm Đông Cô', qty: 2, price: 350000 }]),
+  pay('HD-0385', 150, 'VIP 2', 'Phòng VIP Royal', 8, 'VietQR', [{ menuId: 'm2', name: 'Giao Set Menu', qty: 8, price: 950000 }, { menuId: 'm8', name: 'Château Margaux Grand Cru 2018', qty: 2, price: 2450000 }]),
+  pay('HD-0386', 95, 'SV 1', 'Sân Vườn Ngoài Trời', 3, 'VietQR', [{ menuId: 'm7', name: 'Tôm Hùm Alaska Đút Lò', qty: 2, price: 980000 }, { menuId: 'm4', name: 'Gỏi Ngó Sen Tai Heo Giòn', qty: 1, price: 185000 }, { menuId: 'm10', name: 'Trà Hoa Sen Cung Đình Huế', qty: 3, price: 95000 }]),
+  pay('HD-0387', 45, 'HG 2', 'Sảnh Hoàng Gia', 4, 'Thẻ', [{ menuId: 'm6', name: 'Thăn Bò Wagyu Úc Truffle Đen', qty: 3, price: 1250000 }, { menuId: 'm1', name: 'Khởi Set Menu', qty: 1, price: 790000 }]),
+];
+
+const RES_KEY = 'sr-reservations';
+const loadReservations = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RES_KEY) || 'null');
+    return Array.isArray(saved) && saved.length ? saved : INITIAL_RESERVATIONS;
+  } catch { return INITIAL_RESERVATIONS; }
+};
+
 export function RestaurantProvider({ children }) {
   const [tables, setTables] = useState(INITIAL_TABLES);
   const [menu, setMenu] = useState(INITIAL_MENU);
@@ -175,6 +238,53 @@ export function RestaurantProvider({ children }) {
   const [serviceCalls, setServiceCalls] = useState(INITIAL_SERVICE_CALLS);
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
   const [activeTableId, setActiveTableId] = useState('T03'); // Bàn mặc định cho khách quét QR
+  const [floor, setFloor] = useState(Floor.INITIAL_FLOOR); // Sơ đồ bàn đôi & bàn ghép (Manager)
+  const [staff, setStaff] = useState(INITIAL_STAFF);
+  const [reservations, setReservations] = useState(loadReservations);
+  const [payments, setPayments] = useState(INITIAL_PAYMENTS);
+
+  // Lưu đặt bàn vào trình duyệt để Homepage (đặt) và Dashboard (xếp bàn) thấy cùng dữ liệu, kể cả khác tab
+  useEffect(() => {
+    localStorage.setItem(RES_KEY, JSON.stringify(reservations));
+  }, [reservations]);
+  useEffect(() => {
+    const onStorage = (e) => { if (e.key === RES_KEY) setReservations(loadReservations()); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const addReservation = (data) => {
+    const code = `SR-${Math.floor(100000 + Math.random() * 900000)}`;
+    const guests = Number(data.guests) || 2;
+    const deposit = data.area === 'Phòng VIP Royal' || guests >= 6 ? 500000 : 0;
+    const res = { id: `R-${Date.now().toString().slice(-6)}`, code, status: 'PENDING', tableName: '', source: 'Website', note: '', ...data, guests, deposit };
+    setReservations(prev => [...prev, res]);
+    addAuditLog('RESERVATION_CREATED', `Khách ${res.name} đặt bàn ${res.guests} người lúc ${res.time} ngày ${res.date} (${res.area}) · Mã ${code}`, 'Customer Website');
+    return res;
+  };
+  const updateReservation = (id, patch) => setReservations(prev => prev.map(r => r.id === id ? { ...r, ...patch } : r));
+
+  // Áp dụng một thao tác sơ đồ bàn; trả về lỗi (nếu có) để UI hiển thị
+  const applyFloor = (fn, ...args) => {
+    const res = fn(floor, ...args);
+    if (!res.error) setFloor(res.floor);
+    return res;
+  };
+  const floorActions = {
+    moveTable: (id, col, row) => applyFloor(Floor.moveTable, id, col, row),
+    joinTables: (src, dst) => applyFloor(Floor.joinTables, src, dst),
+    splitTable: (id) => applyFloor(Floor.splitTable, id),
+    renameTable: (id, name) => applyFloor(Floor.renameTable, id, name),
+    addUnitTable: () => applyFloor(Floor.addUnitTable),
+  };
+
+  // Cấu hình thực đơn (Manager)
+  const updateMenuItem = (id, patch) => setMenu(prev => prev.map(m => m.id === id ? { ...m, ...patch } : m));
+  const addMenuItem = (item) => setMenu(prev => [...prev, { id: `m${Date.now().toString().slice(-5)}`, isOutOfStock: false, image: '/assets/plated_seabass.jpg', description: '', ...item }]);
+
+  // Tài khoản nhân viên (Manager)
+  const updateStaff = (id, patch) => setStaff(prev => prev.map(s => s.id === id ? { ...s, ...patch } : s));
+  const addStaff = (member) => setStaff(prev => [...prev, { id: `NV${String(prev.length + 1).padStart(2, '0')}`, status: 'ACTIVE', lastLogin: 'Chưa đăng nhập', ...member }]);
 
   // Ghi nhật ký kiểm toán bất biến (Immutable Audit Log)
   const addAuditLog = (action, detail, actor) => {
@@ -329,7 +439,20 @@ export function RestaurantProvider({ children }) {
     const table = tables.find(t => t.id === tableId);
     setTables(prev => prev.map(t => t.id === tableId ? { ...t, status: 'DIRTY', depositPaid: 0 } : t));
     
-    // Đánh dấu các order của bàn này thành SERVED
+    // Ghi hóa đơn vào doanh thu, rồi đóng các order của bàn
+    const tableOrders = orders.filter(ord => ord.tableId === tableId);
+    if (tableOrders.length) {
+      setPayments(prev => [...prev, {
+        id: `HD-${Date.now().toString().slice(-4)}`,
+        tableName: table?.name || tableId,
+        area: table?.area || '',
+        guests: table?.guests || tableOrders[0].guestCount || 0,
+        method: 'VietQR',
+        paidAt: new Date().toISOString(),
+        items: tableOrders.flatMap(o => o.items.map(i => ({ menuId: i.menuId, name: i.name, qty: i.qty, price: i.price }))),
+        amount: finalAmount,
+      }]);
+    }
     setOrders(prev => prev.filter(ord => ord.tableId !== tableId));
 
     addAuditLog('PAY_AT_TABLE_COMPLETED', `${table?.name || tableId}: Thanh toán thành công ${finalAmount.toLocaleString('vi-VN')}đ (Đã khấu trừ 100% cọc: ${depositDeducted.toLocaleString('vi-VN')}đ). Bàn chuyển sang DIRTY.`, 'Customer VietQR Pay');
@@ -361,7 +484,18 @@ export function RestaurantProvider({ children }) {
       resolveServiceCall,
       payAtTable,
       cleanTable,
-      addAuditLog
+      addAuditLog,
+      floor,
+      floorActions,
+      updateMenuItem,
+      addMenuItem,
+      staff,
+      updateStaff,
+      addStaff,
+      reservations,
+      addReservation,
+      updateReservation,
+      payments
     }}>
       {children}
     </RestaurantContext.Provider>
