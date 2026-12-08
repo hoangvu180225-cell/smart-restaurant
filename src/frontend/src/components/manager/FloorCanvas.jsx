@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { GRID_COLS, GRID_ROWS, seatsOf, bboxOf, unitMap } from '../../context/floorLayout';
+import React, { useRef, useState, useLayoutEffect } from 'react';
+import { GRID_COLS, seatsOf, bboxOf, unitMap } from '../../context/floorLayout';
 
 export const CELL = 72;
 const GAP = 12;
@@ -16,9 +16,23 @@ export const STATUS_META = {
  * Vẽ sơ đồ bàn đôi trên lưới. Bàn ghép = các bàn đôi liền kề cùng màu, nối bằng đường đứt.
  * editable: cho phép kéo thả (thả lên bàn khác = ghép, thả vào ô trống = di chuyển).
  */
-export default function FloorCanvas({ floor, selectedId, onSelect, editable = false, onMove, onJoin }) {
+export default function FloorCanvas({ floor, rows = 5, selectedId, onSelect, editable = false, onMove, onJoin }) {
   const canvasRef = useRef(null);
+  const fitRef = useRef(null);
   const dragRef = useRef(null);
+  const W = GRID_COLS * CELL;
+  const H = rows * CELL;
+  // Co sơ đồ cho vừa khung chứa (không phóng to quá 100%)
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const el = fitRef.current;
+    if (!el) return;
+    const update = () => setScale(Math.min(1, el.clientWidth / W));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [W]);
   const umap = unitMap(floor);
   const ownerOf = Object.fromEntries(floor.tables.flatMap(t => t.unitIds.map(u => [u, t.id])));
   const cellOwner = Object.fromEntries(floor.units.map(u => [`${u.col},${u.row}`, ownerOf[u.id]]));
@@ -37,18 +51,20 @@ export default function FloorCanvas({ floor, selectedId, onSelect, editable = fa
     dragRef.current = null;
     if (!drag || !canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
-    const col = Math.floor((e.clientX - rect.left) / CELL);
-    const row = Math.floor((e.clientY - rect.top) / CELL);
+    const cell = CELL * (rect.width / W); // bù tỉ lệ co
+    const col = Math.floor((e.clientX - rect.left) / cell);
+    const row = Math.floor((e.clientY - rect.top) / cell);
     const target = cellOwner[`${col},${row}`];
     if (target && target !== drag.tableId) onJoin?.(drag.tableId, target);
     else if (!target) onMove?.(drag.tableId, col - drag.offCol, row - drag.offRow);
   };
 
   return (
+    <div ref={fitRef} className="floor-fit" style={{ height: H * scale }}>
     <div
       ref={canvasRef}
       className={`floor-canvas ${editable ? 'is-editable' : ''}`}
-      style={{ width: GRID_COLS * CELL, height: GRID_ROWS * CELL, '--cell': `${CELL}px` }}
+      style={{ width: W, height: H, '--cell': `${CELL}px`, transform: `scale(${scale})`, transformOrigin: 'top left', marginLeft: scale < 1 ? 0 : 'auto', marginRight: scale < 1 ? 0 : 'auto' }}
       onDragOver={editable ? (e) => e.preventDefault() : undefined}
       onDrop={editable ? handleDrop : undefined}
     >
@@ -112,6 +128,7 @@ export default function FloorCanvas({ floor, selectedId, onSelect, editable = fa
           </React.Fragment>
         );
       })}
+    </div>
     </div>
   );
 }

@@ -1,53 +1,73 @@
 import React, { useState } from 'react';
-import { Users, Clock, ExternalLink, Settings2, AlertTriangle, DoorOpen } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Users, Clock, ExternalLink, Settings2, AlertTriangle, DoorOpen, Phone, CalendarClock, Sparkles } from 'lucide-react';
 import FloorCanvas, { STATUS_META } from './FloorCanvas';
-import { seatsOf } from '../../context/floorLayout';
+import { seatsOf, FLOOR_AREAS, floorOfArea, withLiveStatus } from '../../context/floorLayout';
 import { useRestaurant } from '../../context/RestaurantContext';
 
 const fmt = (n) => `${Math.round(n || 0).toLocaleString('vi-VN')} đ`;
+const localISO = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const ITEM_STATUS = { PENDING: 'Chờ bếp', COOKING: 'Đang nấu', READY: 'Sẵn sàng', SERVED: 'Đã lên' };
 
 export default function FloorPlanView({ onOpenConfig }) {
-  const { floor } = useRestaurant();
-  const [selectedId, setSelectedId] = useState('L04');
+  const navigate = useNavigate();
+  const { floor: rawFloor, tables, orders, reservations, setTables } = useRestaurant();
+  const floor = withLiveStatus(rawFloor, tables, orders);
+  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get('table') || 'L-HG3');
   const selected = floor.tables.find(t => t.id === selectedId) || floor.tables[0];
 
   const count = (st) => floor.tables.filter(t => t.status === st).length;
   const totalSeats = floor.tables.reduce((s, t) => s + seatsOf(t), 0);
   const usedSeats = floor.tables.filter(t => t.status === 'OCCUPIED').reduce((s, t) => s + seatsOf(t), 0);
-  const joined = floor.tables.filter(t => t.unitIds.length > 1);
   const reserved = floor.tables.filter(t => t.status === 'RESERVED');
   const meta = STATUS_META[selected.status];
+
+  // Thông tin chi tiết của bàn đang chọn
+  const today = localISO();
+  const tableRes = reservations
+    .filter(r => r.date === today && r.tableName === selected.name && (r.status === 'CONFIRMED' || r.status === 'PENDING'))
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const booking = tableRes[0];
+  const billItems = orders.filter(o => o.tableId === selected.tableId).flatMap(o => o.items);
+  const subtotal = billItems.reduce((n, i) => n + i.qty * i.price, 0);
+  const deposit = selected.depositPaid || 0;
+  const markCleaned = () => setTables(prev => prev.map(t => t.id === selected.tableId ? { ...t, status: 'AVAILABLE' } : t));
 
   return (
     <main className="mg-content mg-floor">
       <section className="mg-card mg-floor-canvas-card">
         <div className="mg-card-head">
-          <div>
-            <h2>Sảnh chính — Tầng 1</h2>
-            <span className="mg-muted">{floor.tables.length} bàn · {floor.units.length} bàn đôi · {totalSeats} chỗ · {joined.length} bàn ghép</span>
-          </div>
-          <span className="mg-live-pill">● Đồng bộ trực tiếp</span>
-        </div>
-
-        <div className="mg-floor-room">
-          <div className="mg-room-bar">QUẦY BAR & BẾP MỞ</div>
-          <FloorCanvas floor={floor} selectedId={selected.id} onSelect={setSelectedId} />
-          <div className="mg-room-door"><DoorOpen size={14} /> CỬA CHÍNH</div>
-        </div>
-
-        <div className="mg-legend">
-          <span className="mg-muted">Chỉ dùng một loại bàn đôi (2 chỗ). Bàn 4 / 8 / 10 chỗ được ghép từ các bàn đôi.</span>
           <div className="mg-legend-items">
             {Object.entries(STATUS_META).map(([k, m]) => (
               <span key={k} className={`mg-legend-item ${m.cls}`}><i /> {m.label}</span>
             ))}
           </div>
+          <span className="mg-live-pill">● Đồng bộ trực tiếp</span>
         </div>
+
+        {FLOOR_AREAS.map(area => {
+          const sub = floorOfArea(floor, area.key);
+          const free = sub.tables.filter(t => t.status === 'AVAILABLE').length;
+          return (
+            <div key={area.key} className="mg-area-block">
+              <div className="mg-area-head">
+                <strong>{area.name}</strong>
+                <span className="mg-muted">{sub.tables.length} bàn · {sub.tables.reduce((n, t) => n + seatsOf(t), 0)} chỗ · {free} trống</span>
+              </div>
+              <div className="mg-floor-room">
+                <div className="mg-room-bar">{area.top}</div>
+                <FloorCanvas floor={sub} rows={area.rows} selectedId={selected.id} onSelect={setSelectedId} />
+                <div className="mg-room-door"><DoorOpen size={14} /> {area.door}</div>
+              </div>
+            </div>
+          );
+        })}
+
       </section>
 
       <aside className="mg-side">
         <section className="mg-card">
-          <h3 className="mg-side-title">Tổng quan khu vực</h3>
+          <h3 className="mg-side-title">Tổng quan toàn nhà hàng</h3>
           <div className="mg-occupancy">
             <strong>{usedSeats}/{totalSeats}</strong>
             <span>chỗ đang dùng</span>
@@ -66,30 +86,69 @@ export default function FloorPlanView({ onOpenConfig }) {
         <section className="mg-card">
           <span className="mg-eyebrow">Bàn đang chọn</span>
           <div className="mg-sel-head">
-            <h3>{selected.name}</h3>
+            <h3>{selected.name} <small className="mg-muted">{FLOOR_AREAS.find(a => a.key === selected.area)?.name}</small></h3>
             <span className={`mg-status-pill ${meta.cls}`}>● {meta.label}</span>
           </div>
           <div className="mg-sel-meta">
-            <span><Users size={14} /> {seatsOf(selected)} chỗ{selected.guests ? ` · ${selected.guests} khách` : ''}</span>
-            {selected.minutes && <span><Clock size={14} /> {selected.minutes} phút</span>}
+            <span><Users size={14} /> {seatsOf(selected)} chỗ{selected.status === 'OCCUPIED' && selected.guests ? ` · ${selected.guests} khách` : ''}</span>
+            {selected.status === 'OCCUPIED' && selected.minutes && <span><Clock size={14} /> Ngồi {selected.minutes} phút</span>}
           </div>
-          <div className="mg-unit-chips">
-            <span className="mg-muted">{selected.unitIds.length > 1 ? 'Ghép từ:' : 'Bàn đôi:'}</span>
-            {selected.unitIds.map(u => <span key={u} className="mg-unit-chip">{u}</span>)}
-          </div>
-          {selected.status === 'OCCUPIED' && (
-            <div className="mg-bill-box">
-              <span>Tạm tính</span>
-              <strong>{fmt(selected.amount)}</strong>
-            </div>
-          )}
+
+          {/* Bàn đặt trước: ai đặt, mấy người, mấy giờ */}
           {selected.status === 'RESERVED' && (
-            <div className="mg-bill-box reserved">
-              <span>{selected.guestName}</span>
-              <strong>Đến lúc {selected.reserveTime}</strong>
+            <div className="tb-info reserved">
+              <div className="tb-info-head"><CalendarClock size={15} /> Đặt trước lúc <strong>{booking?.time || selected.reserveTime || '—'}</strong></div>
+              <dl className="tb-dl">
+                <dt>Khách đặt</dt><dd>{booking?.name || selected.guestName || '—'}</dd>
+                <dt>Số người</dt><dd>{booking ? `${booking.guests} khách` : '—'}</dd>
+                {booking?.phone && <><dt>Điện thoại</dt><dd><Phone size={12} /> {booking.phone}</dd></>}
+                {booking?.code && <><dt>Mã đặt chỗ</dt><dd>{booking.code}</dd></>}
+                {booking && <><dt>Đặt cọc</dt><dd>{booking.deposit ? fmt(booking.deposit) : 'Không'}</dd></>}
+              </dl>
+              {booking?.note && <p className="tb-note">“{booking.note}”</p>}
             </div>
           )}
-          <button className="mg-btn-dark"><ExternalLink size={15} /> Mở POS & chi tiết hóa đơn</button>
+
+          {/* Bàn đang ăn: hóa đơn hiện tại */}
+          {selected.status === 'OCCUPIED' && (
+            <div className="tb-info">
+              <div className="tb-info-head">Hóa đơn hiện tại <span className="mg-muted">{billItems.length} món</span></div>
+              {billItems.length === 0 ? <p className="mg-muted">Chưa gọi món.</p> : (
+                <ul className="tb-bill">
+                  {billItems.map(i => (
+                    <li key={i.id}>
+                      <span className="tb-bill-qty">{i.qty}×</span>
+                      <span className="tb-bill-name">{i.name}<em className={`tb-st st-${i.status.toLowerCase()}`}>{ITEM_STATUS[i.status]}</em></span>
+                      <span className="tb-bill-amt">{fmt(i.qty * i.price)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="tb-sum">
+                <div><span>Tạm tính</span><span>{fmt(subtotal)}</span></div>
+                {deposit > 0 && <div><span>Đã cọc</span><span>− {fmt(deposit)}</span></div>}
+                <div className="total"><span>Còn phải trả</span><strong>{fmt(Math.max(0, subtotal - deposit))}</strong></div>
+              </div>
+            </div>
+          )}
+
+          {selected.status === 'AVAILABLE' && (
+            <div className="tb-info">
+              <div className="tb-info-head"><Sparkles size={15} /> Bàn đang trống</div>
+              <p className="mg-muted">{booking ? `Có lịch đặt lúc ${booking.time} — ${booking.name} (${booking.guests} khách).` : 'Chưa có lịch đặt hôm nay.'}</p>
+            </div>
+          )}
+
+          {selected.status === 'DIRTY' && (
+            <div className="tb-info">
+              <div className="tb-info-head">Bàn đang dọn</div>
+              <button className="mg-btn-ghost" onClick={markCleaned}>Đánh dấu đã dọn xong</button>
+            </div>
+          )}
+
+          {selected.status === 'OCCUPIED' && (
+            <button className="mg-btn-dark" onClick={() => navigate(`/staff?table=${selected.tableId}`)}><ExternalLink size={15} /> Mở đơn bàn trên app phục vụ</button>
+          )}
           <button className="mg-btn-ghost" onClick={onOpenConfig}><Settings2 size={15} /> Ghép / tách / đổi tên bàn</button>
         </section>
 

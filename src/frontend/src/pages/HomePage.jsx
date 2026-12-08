@@ -40,8 +40,6 @@ export default function HomePage() {
         />
 
         <ReservationSection
-          area={area}
-          onAreaChange={changeArea}
           table={table}
           onClearTable={() => setTable(null)}
           preselectedMenu={selectedMenu}

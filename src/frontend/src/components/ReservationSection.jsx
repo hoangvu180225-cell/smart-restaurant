@@ -8,11 +8,12 @@ const DINNER = ['17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '
 
 const emptyForm = () => ({ name: '', phone: '', email: '', date: localISO(), time: '19:00', guests: 2, note: '' });
 
-export default function ReservationSection({ area, onAreaChange, table, onClearTable, preselectedMenu }) {
+export default function ReservationSection({ table, onClearTable, preselectedMenu }) {
   const { addReservation, reservations } = useRestaurant();
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [booked, setBooked] = useState(null);
+  const [area, setArea] = useState(''); // '' = không yêu cầu khu vực, nhà hàng tự sắp xếp
 
   useEffect(() => {
     if (preselectedMenu) setForm(f => ({ ...f, note: f.note.includes(preselectedMenu) ? f.note : `Chọn trước: ${preselectedMenu}${f.note ? ' · ' + f.note : ''}` }));
@@ -20,7 +21,9 @@ export default function ReservationSection({ area, onAreaChange, table, onClearT
 
   // Chọn bàn trên sơ đồ → gợi ý số khách theo sức chứa
   useEffect(() => {
-    if (table) setForm(f => ({ ...f, guests: Math.min(Math.max(f.guests, 1), table.capacity) }));
+    if (!table) return;
+    setArea(table.area);
+    setForm(f => ({ ...f, guests: Math.min(Math.max(f.guests, 1), table.capacity) }));
   }, [table]);
 
   const set = (e) => {
@@ -33,7 +36,12 @@ export default function ReservationSection({ area, onAreaChange, table, onClearT
   const needDeposit = area === 'Phòng VIP Royal' || guests >= 6;
   const overCapacity = table && guests > table.capacity;
   const pastTime = form.date === localISO() && form.time < new Date().toTimeString().slice(0, 5);
-  const sameDay = reservations.filter(r => r.date === form.date && r.area === area && r.status !== 'CANCELLED').length;
+  const sameDay = reservations.filter(r => r.date === form.date && (!area || r.area === area) && r.status !== 'CANCELLED').length;
+
+  const changeArea = (value) => {
+    setArea(value);
+    if (table && table.area !== value) onClearTable();
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -53,6 +61,7 @@ export default function ReservationSection({ area, onAreaChange, table, onClearT
   const reset = () => {
     setBooked(null);
     setForm(emptyForm());
+    setArea('');
     onClearTable();
   };
 
@@ -82,7 +91,7 @@ export default function ReservationSection({ area, onAreaChange, table, onClearT
 
               <div className="voucher-card">
                 <div className="voucher-row"><span className="v-label">Mã đặt chỗ:</span><span className="v-code">{booked.code}</span></div>
-                <div className="voucher-row"><span className="v-label">Khu vực:</span><span className="v-val">{booked.area}{booked.preferredTable ? ` · mong muốn ${booked.preferredTable}` : ''}</span></div>
+                <div className="voucher-row"><span className="v-label">Khu vực:</span><span className="v-val">{booked.area || 'Nhà hàng sắp xếp'}{booked.preferredTable ? ` · mong muốn ${booked.preferredTable}` : ''}</span></div>
                 <div className="voucher-row"><span className="v-label">Thời gian:</span><span className="v-val">{booked.time} · {new Date(booked.date).toLocaleDateString('vi-VN')}</span></div>
                 <div className="voucher-row"><span className="v-label">Số khách:</span><span className="v-val">{booked.guests} người</span></div>
                 <div className="voucher-row">
@@ -139,8 +148,9 @@ export default function ReservationSection({ area, onAreaChange, table, onClearT
                 </div>
 
                 <div className="form-field-group full-width">
-                  <label className="field-label" htmlFor="rs-area">Khu vực (*)</label>
-                  <select id="rs-area" value={area} onChange={(e) => onAreaChange(e.target.value)} className="field-input select">
+                  <label className="field-label" htmlFor="rs-area">Khu vực (không bắt buộc)</label>
+                  <select id="rs-area" value={area} onChange={(e) => changeArea(e.target.value)} className="field-input select">
+                    <option value="">Không yêu cầu — nhà hàng sắp xếp</option>
                     {AREAS.map(a => <option key={a} value={a}>{a}</option>)}
                   </select>
                   <div className="rs-table-line">
@@ -152,7 +162,7 @@ export default function ReservationSection({ area, onAreaChange, table, onClearT
                     ) : (
                       <a href="#floor-plans" className="rs-table-link">Chọn bàn cụ thể trên sơ đồ (không bắt buộc)</a>
                     )}
-                    <span className="rs-table-hint">{sameDay} lượt đặt khác tại khu này trong ngày</span>
+                    <span className="rs-table-hint">{sameDay} lượt đặt khác {area ? 'tại khu này ' : ''}trong ngày</span>
                   </div>
                 </div>
 

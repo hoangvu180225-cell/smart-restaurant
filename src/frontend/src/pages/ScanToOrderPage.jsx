@@ -170,6 +170,17 @@ export default function ScanToOrderPage() {
       return [...prev, { id: dish.id, name: dish.name, price: dish.price, qty: 1, orderedBy: currentUser, note: '', station: dish.station }];
     });
   };
+  // Bớt 1 phần: ưu tiên dòng không ghi chú, sau đó tới dòng thêm gần nhất
+  const quickRemove = (dish) => {
+    setCart(prev => {
+      let idx = prev.findIndex(i => i.id === dish.id && !i.note);
+      if (idx < 0) idx = prev.map(i => i.id).lastIndexOf(dish.id);
+      if (idx < 0) return prev;
+      return prev[idx].qty > 1
+        ? prev.map((i, k) => k === idx ? { ...i, qty: i.qty - 1 } : i)
+        : prev.filter((_, k) => k !== idx);
+    });
+  };
   const STATUS = {
     PENDING: { label: 'Chờ bếp', cls: 'is-pending' },
     COOKING: { label: 'Đang nấu', cls: 'is-cooking' },
@@ -227,9 +238,11 @@ export default function ScanToOrderPage() {
                     {dish.tag && !dish.isOutOfStock && <span className="kv-menu-tag">{dish.tag}</span>}
                     <span className="kv-menu-price">{dish.isOutOfStock ? 'Tạm hết món' : fmt(dish.price)}</span>
                   </div>
-                  <button className={`kv-add-btn ${q ? 'has-qty' : ''}`} disabled={dish.isOutOfStock} onClick={() => quickAdd(dish)} title="Thêm món">
-                    {q ? q : <Plus size={20} />}
-                  </button>
+                  <div className={`kv-stepper kv-menu-stepper ${q ? 'has-qty' : ''}`}>
+                    <button onClick={() => quickRemove(dish)} disabled={!q} aria-label={`Bớt ${dish.name}`}><Minus size={16} /></button>
+                    <span>{q}</span>
+                    <button onClick={() => quickAdd(dish)} disabled={dish.isOutOfStock} aria-label={`Thêm ${dish.name}`}><Plus size={16} /></button>
+                  </div>
                 </div>
               );
             })}

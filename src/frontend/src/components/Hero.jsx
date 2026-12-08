@@ -1,13 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { useRestaurant } from '../context/RestaurantContext';
 
 export default function Hero({ onBookClick }) {
-  const { tables } = useRestaurant();
-  const free = tables.filter(t => t.status === 'AVAILABLE').length;
-  const hour = new Date().getHours();
-  const isOpen = (hour >= 11 && hour < 14) || (hour >= 17 && hour < 23);
-
   return (
     <section className="hero-editorial-figma" id="home">
       <div className="hero-container-figma">
@@ -29,12 +23,6 @@ export default function Hero({ onBookClick }) {
             và sự phục vụ chu đáo hoà quyện trong từng bữa tối.
           </p>
 
-          <div className="hero-live-status">
-            <span className={`hero-live-dot ${isOpen ? 'open' : ''}`}></span>
-            <span>
-              {isOpen ? 'Đang mở cửa' : 'Ngoài giờ phục vụ'} · Hiện còn <strong>{free}/{tables.length}</strong> bàn trống
-            </span>
-          </div>
 
           <div className="hero-actions-figma">
             <button onClick={onBookClick} className="btn-reserve-figma">

@@ -1,25 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Wallet, Utensils, LayoutGrid, CalendarClock, ChefHat, BellRing, Check, Trophy,
-  ArrowUpRight, Clock, Users, History,
+  Wallet, Utensils, LayoutGrid, Receipt, ChefHat, BellRing, Check, Trophy,
+  ArrowUpRight, Clock, History,
 } from 'lucide-react';
 import { useRestaurant, AREAS } from '../../context/RestaurantContext';
 
 const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
 const fmtM = (n) => `${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2)}M`;
 const minsSince = (iso) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-const RES_STATUS = {
-  PENDING: { label: 'Chờ xếp bàn', cls: 'warn' },
-  CONFIRMED: { label: 'Đã xếp bàn', cls: 'ok' },
-  ARRIVED: { label: 'Khách đã đến', cls: 'info' },
-  CANCELLED: { label: 'Đã hủy', cls: 'muted' },
-};
 
 export default function OverviewView({ onOpenScreen }) {
   const navigate = useNavigate();
   const {
-    tables, setTables, orders, payments, reservations, updateReservation,
+    tables, orders, payments,
     serviceCalls, resolveServiceCall, auditLogs,
   } = useRestaurant();
   const [hoverBar, setHoverBar] = useState(null);
@@ -31,9 +25,6 @@ export default function OverviewView({ onOpenScreen }) {
   const openValue = openItems.reduce((s, i) => s + i.qty * i.price, 0);
   const occupied = tables.filter(t => t.status === 'OCCUPIED');
   const available = tables.filter(t => t.status === 'AVAILABLE');
-  const today = new Date().toISOString().split('T')[0];
-  const todayRes = reservations.filter(r => r.date === today && r.status !== 'CANCELLED').sort((a, b) => a.time.localeCompare(b.time));
-  const pendingRes = todayRes.filter(r => r.status === 'PENDING');
 
   // Doanh thu theo giờ (từ hóa đơn đã thanh toán)
   const hourly = useMemo(() => {
@@ -76,12 +67,6 @@ export default function OverviewView({ onOpenScreen }) {
 
   const pendingCalls = serviceCalls.filter(c => c.status === 'PENDING');
 
-  const assignTable = (res, tableId) => {
-    const t = tables.find(x => x.id === tableId);
-    if (!t) return;
-    updateReservation(res.id, { tableName: t.name, status: 'CONFIRMED' });
-    setTables(prev => prev.map(x => x.id === t.id ? { ...x, status: 'RESERVED', reserveTime: res.time, customer: res.name } : x));
-  };
 
   return (
     <main className="mg-content mg-single ov-root">
@@ -90,7 +75,7 @@ export default function OverviewView({ onOpenScreen }) {
         <Kpi icon={Wallet} label="Doanh thu đã thu" value={`${fmt(revenue)} đ`} sub={`${payments.length} hóa đơn · ${servedGuests} khách`} />
         <Kpi icon={Utensils} label="Đang phục vụ" value={`${fmt(openValue)} đ`} sub={`${occupied.length} bàn · ${openItems.length} món chưa thanh toán`} />
         <Kpi icon={LayoutGrid} label="Công suất bàn" value={`${occupied.length} / ${tables.length}`} sub={`${available.length} bàn trống · ${tables.filter(t => t.status === 'RESERVED').length} đã đặt`} />
-        <Kpi icon={CalendarClock} label="Đặt bàn hôm nay" value={todayRes.length} sub={pendingRes.length ? `${pendingRes.length} đơn chờ xếp bàn` : 'Đã xếp bàn hết'} warn={pendingRes.length > 0} />
+        <Kpi icon={Receipt} label="Giá trị TB / hóa đơn" value={`${fmt(payments.length ? revenue / payments.length : 0)} đ`} sub={`${fmt(servedGuests ? revenue / servedGuests : 0)} đ / khách`} />
       </section>
 
       <section className="ov-row ov-row-2">
@@ -211,55 +196,7 @@ export default function OverviewView({ onOpenScreen }) {
         </div>
       </section>
 
-      <section className="ov-row ov-row-4">
-        {/* Đặt bàn hôm nay */}
-        <div className="mg-card">
-          <div className="mg-card-head">
-            <div>
-              <h2>Đặt bàn hôm nay</h2>
-              <span className="mg-muted">Đơn khách đặt trên website hiện ở đây ngay lập tức</span>
-            </div>
-          </div>
-          {todayRes.length === 0 ? <p className="mg-muted">Chưa có đặt bàn cho hôm nay.</p> : (
-            <table className="mg-table">
-              <thead>
-                <tr><th>Giờ</th><th>Khách</th><th>Khu vực</th><th>Bàn</th><th>Cọc</th><th>Trạng thái</th><th></th></tr>
-              </thead>
-              <tbody>
-                {todayRes.map(r => {
-                  const st = RES_STATUS[r.status] || RES_STATUS.PENDING;
-                  const freeInArea = tables.filter(t => t.area === r.area && t.status === 'AVAILABLE');
-                  return (
-                    <tr key={r.id}>
-                      <td><strong>{r.time}</strong></td>
-                      <td>
-                        <div className="mg-person"><div><strong>{r.name}</strong><span><Users size={11} /> {r.guests} khách · {r.code}</span></div></div>
-                      </td>
-                      <td>{r.area}</td>
-                      <td>
-                        {r.tableName ? <strong>{r.tableName}</strong> : (
-                          <select className="mg-cell-select" value="" onChange={(e) => assignTable(r, e.target.value)}>
-                            <option value="">{freeInArea.length ? 'Chọn bàn…' : 'Hết bàn trống'}</option>
-                            {freeInArea.map(t => <option key={t.id} value={t.id}>{t.name === r.preferredTable ? '★ ' : ''}{t.name} · {t.capacity} ghế</option>)}
-                          </select>
-                        )}
-                        {!r.tableName && r.preferredTable && <span className="ov-pref">Khách muốn: {r.preferredTable}</span>}
-                      </td>
-                      <td>{r.deposit ? `${fmt(r.deposit)} đ` : '—'}</td>
-                      <td><span className={`ov-pill ${st.cls}`}>{st.label}</span></td>
-                      <td>
-                        {r.status === 'CONFIRMED' && (
-                          <button className="mg-btn-ghost small" onClick={() => updateReservation(r.id, { status: 'ARRIVED' })}>Khách đến</button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
-
+      <section className="ov-row">
         {/* Nhật ký hoạt động */}
         <div className="mg-card">
           <div className="mg-card-head">

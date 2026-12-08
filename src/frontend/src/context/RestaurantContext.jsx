@@ -13,7 +13,7 @@ export const INITIAL_TABLES = [
   { id: 'V01', name: 'SV 1', area: 'Sân Vườn Ngoài Trời', capacity: 4, status: 'AVAILABLE', x: 75, y: 65 },
   { id: 'V02', name: 'SV 2', area: 'Sân Vườn Ngoài Trời', capacity: 2, status: 'AVAILABLE', x: 85, y: 65 },
   { id: 'V03', name: 'SV 3', area: 'Sân Vườn Ngoài Trời', capacity: 6, status: 'DIRTY', x: 92, y: 65 },
-  { id: 'VIP01', name: 'VIP 1', area: 'Phòng VIP Royal', capacity: 12, status: 'RESERVED', x: 20, y: 88, reserveTime: '18:30', customer: 'VIP Khách Đoàn' },
+  { id: 'VIP01', name: 'VIP 1', area: 'Phòng VIP Royal', capacity: 10, status: 'RESERVED', x: 20, y: 88, reserveTime: '18:30', customer: 'VIP Khách Đoàn' },
   { id: 'VIP02', name: 'VIP 2', area: 'Phòng VIP Royal', capacity: 8, status: 'AVAILABLE', x: 60, y: 88 },
 ];
 
@@ -193,6 +193,14 @@ export const INITIAL_STAFF = [
   { id: 'NV07', name: 'Hồ Ngọc Mai', role: 'WAITER', phone: '0918 556 290', shift: 'Ca sáng', status: 'LOCKED', lastLogin: '28/10/2026' },
 ];
 
+// Trang đích sau đăng nhập theo vai trò
+export const ROLE_HOME = {
+  MANAGER: { path: '/dashboard', label: 'Quản lý' },
+  WAITER: { path: '/staff', label: 'Phục vụ' },
+  CASHIER: { path: '/staff', label: 'Thu ngân' },
+  CHEF: { path: '/kds', label: 'Bếp' },
+};
+export const DEMO_PASSWORD = '123456';
 
 // Khu vực nhà hàng — dùng chung cho Homepage (đặt bàn) và Dashboard (công suất theo khu)
 export const AREAS = ['Sảnh Hoàng Gia', 'Sân Vườn Ngoài Trời', 'Phòng VIP Royal'];
@@ -202,7 +210,7 @@ const minutesAgo = (m) => new Date(Date.now() - m * 60 * 1000).toISOString();
 
 // Đặt bàn: khách tạo từ Homepage, quản lý xếp bàn trên Dashboard
 export const INITIAL_RESERVATIONS = [
-  { id: 'R-1001', code: 'SR-240931', name: 'Khách đoàn Công ty An Phát', phone: '0903 555 210', date: todayISO(), time: '18:30', guests: 12, area: 'Phòng VIP Royal', tableName: 'VIP 1', deposit: 1000000, status: 'CONFIRMED', note: 'Tiệc tri ân khách hàng', source: 'Hotline' },
+  { id: 'R-1001', code: 'SR-240931', name: 'Khách đoàn Công ty An Phát', phone: '0903 555 210', date: todayISO(), time: '18:30', guests: 10, area: 'Phòng VIP Royal', tableName: 'VIP 1', deposit: 1000000, status: 'CONFIRMED', note: 'Tiệc tri ân khách hàng', source: 'Hotline' },
   { id: 'R-1002', code: 'SR-240977', name: 'Nguyễn Văn A', phone: '0912 345 678', date: todayISO(), time: '19:00', guests: 6, area: 'Sảnh Hoàng Gia', tableName: 'HG 5', deposit: 200000, status: 'CONFIRMED', note: 'Sinh nhật, cần bánh kem', source: 'Website' },
   { id: 'R-1003', code: 'SR-241015', name: 'Chị Lan Anh', phone: '0987 112 233', date: todayISO(), time: '20:00', guests: 4, area: 'Sân Vườn Ngoài Trời', tableName: '', deposit: 0, status: 'PENDING', note: '', source: 'Website' },
   { id: 'R-1004', code: 'SR-241042', name: 'Anh Đình Trọng', phone: '0935 778 899', date: todayISO(), time: '21:00', guests: 2, area: 'Sảnh Hoàng Gia', tableName: '', deposit: 0, status: 'PENDING', note: 'Bàn gần cửa sổ', source: 'Website' },
@@ -259,7 +267,7 @@ export function RestaurantProvider({ children }) {
     const deposit = data.area === 'Phòng VIP Royal' || guests >= 6 ? 500000 : 0;
     const res = { id: `R-${Date.now().toString().slice(-6)}`, code, status: 'PENDING', tableName: '', source: 'Website', note: '', ...data, guests, deposit };
     setReservations(prev => [...prev, res]);
-    addAuditLog('RESERVATION_CREATED', `Khách ${res.name} đặt bàn ${res.guests} người lúc ${res.time} ngày ${res.date} (${res.area}) · Mã ${code}`, 'Customer Website');
+    addAuditLog('RESERVATION_CREATED', `Khách ${res.name} đặt bàn ${res.guests} người lúc ${res.time} ngày ${res.date} (${res.area || 'chưa chọn khu'}) · Mã ${code}`, 'Customer Website');
     return res;
   };
   const updateReservation = (id, patch) => setReservations(prev => prev.map(r => r.id === id ? { ...r, ...patch } : r));
@@ -275,7 +283,7 @@ export function RestaurantProvider({ children }) {
     joinTables: (src, dst) => applyFloor(Floor.joinTables, src, dst),
     splitTable: (id) => applyFloor(Floor.splitTable, id),
     renameTable: (id, name) => applyFloor(Floor.renameTable, id, name),
-    addUnitTable: () => applyFloor(Floor.addUnitTable),
+    addUnitTable: (area) => applyFloor(Floor.addUnitTable, area),
   };
 
   // Cấu hình thực đơn (Manager)
@@ -284,6 +292,18 @@ export function RestaurantProvider({ children }) {
 
   // Tài khoản nhân viên (Manager)
   const updateStaff = (id, patch) => setStaff(prev => prev.map(s => s.id === id ? { ...s, ...patch } : s));
+  // Đăng nhập demo: mã NV hoặc SĐT + mật khẩu chung DEMO_PASSWORD → trả về trang theo vai trò
+  const loginStaff = (username, password) => {
+    const key = username.trim().toUpperCase().replace(/\s/g, '');
+    const user = staff.find(s => s.id === key || s.phone.replace(/\s/g, '') === key);
+    if (!user || password !== DEMO_PASSWORD) return { error: 'Sai tài khoản hoặc mật khẩu.' };
+    if (user.status === 'LOCKED') return { error: 'Tài khoản đang bị khoá, vui lòng liên hệ quản lý.' };
+    setStaff(prev => prev.map(s => s.id === user.id ? { ...s, lastLogin: 'Đang trực' } : s));
+    addAuditLog('STAFF_LOGIN', `${user.name} (${ROLE_HOME[user.role].label}) đăng nhập`, user.name);
+    sessionStorage.setItem('sr-user', JSON.stringify({ id: user.id, name: user.name, role: user.role }));
+    return { user, path: ROLE_HOME[user.role].path };
+  };
+
   const addStaff = (member) => setStaff(prev => [...prev, { id: `NV${String(prev.length + 1).padStart(2, '0')}`, status: 'ACTIVE', lastLogin: 'Chưa đăng nhập', ...member }]);
 
   // Ghi nhật ký kiểm toán bất biến (Immutable Audit Log)
@@ -366,30 +386,36 @@ export function RestaurantProvider({ children }) {
   };
 
   // Bếp chạm 1-chạm đổi trạng thái món: PENDING -> COOKING -> READY (US09)
-  const advanceItemStatus = (orderId, itemId) => {
-    let nextStatus = '';
-    let itemName = '';
-    let tableName = '';
+  // Chuyển trạng thái món. `qty` < số lượng gọi → tách: phần `qty` đi tiếp, phần còn lại giữ nguyên trạng thái.
+  // Các phần tách từ cùng một món tự gộp lại khi về cùng trạng thái.
+  const NEXT_STATUS = { PENDING: 'COOKING', COOKING: 'READY', READY: 'SERVED' };
+  const advanceItemStatus = (orderId, itemId, qty) => {
+    const order = orders.find(o => o.id === orderId);
+    const item = order?.items.find(i => i.id === itemId);
+    if (!item || !NEXT_STATUS[item.status]) return;
+    const nextStatus = NEXT_STATUS[item.status];
+    const moveQty = Math.min(Math.max(Number(qty) || item.qty, 1), item.qty);
+    const rootId = item.rootId || item.id;
+    const splitId = `${rootId}-s${Date.now().toString().slice(-6)}`;
 
     setOrders(prev => prev.map(ord => {
       if (ord.id !== orderId) return ord;
-      tableName = ord.tableName;
-      return {
-        ...ord,
-        items: ord.items.map(item => {
-          if (item.id !== itemId) return item;
-          itemName = item.name;
-          if (item.status === 'PENDING') nextStatus = 'COOKING';
-          else if (item.status === 'COOKING') nextStatus = 'READY';
-          else if (item.status === 'READY') nextStatus = 'SERVED';
-          else nextStatus = item.status;
-
-          return { ...item, status: nextStatus };
-        })
-      };
+      let items = ord.items.flatMap(i => {
+        if (i.id !== itemId) return [i];
+        if (moveQty >= i.qty) return [{ ...i, status: nextStatus }];
+        return [{ ...i, qty: i.qty - moveQty }, { ...i, id: splitId, rootId, qty: moveQty, status: nextStatus }];
+      });
+      // Gộp các phần cùng gốc, cùng trạng thái
+      const merged = [];
+      items.forEach(i => {
+        const same = merged.find(m => (m.rootId || m.id) === (i.rootId || i.id) && m.status === i.status);
+        if (same) same.qty += i.qty; else merged.push({ ...i });
+      });
+      return { ...ord, items: merged };
     }));
 
-    addAuditLog('KDS_TOUCH_STATUS', `Trạm bếp chuyển món "${itemName}" (${tableName}) sang [${nextStatus}]`, 'Kitchen Chef');
+    const part = moveQty < item.qty ? ` (${moveQty}/${item.qty} phần)` : '';
+    addAuditLog('KDS_TOUCH_STATUS', `Trạm bếp chuyển món "${item.name}"${part} (${order.tableName}) sang [${nextStatus}]`, 'Kitchen Chef');
   };
 
   // Đổi trạng thái toàn bộ món trong vé đơn
@@ -492,6 +518,7 @@ export function RestaurantProvider({ children }) {
       staff,
       updateStaff,
       addStaff,
+      loginStaff,
       reservations,
       addReservation,
       updateReservation,

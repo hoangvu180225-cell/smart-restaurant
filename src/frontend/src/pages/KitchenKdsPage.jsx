@@ -7,12 +7,12 @@ import {
   CheckCircle2, 
   AlertTriangle, 
   Check, 
-  Volume2, 
-  VolumeX, 
   Ban, 
   RefreshCw,
   Bell,
-  UtensilsCrossed
+  UtensilsCrossed,
+  Minus,
+  Plus
 } from 'lucide-react';
 import { useRestaurant } from '../context/RestaurantContext';
 
@@ -25,8 +25,15 @@ const QUEUE_GROUPS = [
 export default function KitchenKdsPage() {
   const { orders, menu, advanceItemStatus, cancelOrderItem, toggleOutOfStock } = useRestaurant();
   const [selectedStation, setSelectedStation] = useState('ALL');
-  const [soundEnabled, setSoundEnabled] = useState(true);
   const [showStockModal, setShowStockModal] = useState(false);
+  const [pick, setPick] = useState({}); // số phần chọn làm trước theo từng dòng món (mặc định: tất cả)
+  const pickOf = (item) => Math.min(pick[item.id] ?? item.qty, item.qty);
+  const setPickOf = (item, n) => setPick(p => ({ ...p, [item.id]: Math.min(Math.max(n, 1), item.qty) }));
+  const advance = (item) => {
+    advanceItemStatus(item.orderId, item.id, pickOf(item));
+    setPick(p => { const c = { ...p }; delete c[item.id]; return c; });
+  };
+  const partLabel = (item) => (pickOf(item) < item.qty ? ` ${pickOf(item)}/${item.qty}` : '');
   const [currentTime, setCurrentTime] = useState(Date.now());
 
   // Cập nhật timer đếm giây
@@ -60,9 +67,7 @@ export default function KitchenKdsPage() {
 
   // Thống kê nhanh
   const allItems = orders.flatMap(o => o.items);
-  const countPending = allItems.filter(i => i.status === 'PENDING').length;
-  const countCooking = allItems.filter(i => i.status === 'COOKING').length;
-  const countReady = allItems.filter(i => i.status === 'READY').length;
+  const outOfStockCount = menu.filter(m => m.isOutOfStock).length;
 
   return (
     <div className="kds-wrapper">
@@ -71,10 +76,7 @@ export default function KitchenKdsPage() {
         <div className="kds-header-left">
           <div className="kds-brand">
             <Flame className="flame-icon" size={28} />
-            <div>
-              <h1 className="kds-title">KDS Trạm Bếp 1-Chạm</h1>
-              <span className="kds-sub">Kitchen Display System — Realtime Sync</span>
-            </div>
+            <h1 className="kds-title">KDS Trạm Bếp 1-Chạm</h1>
           </div>
 
           {/* Bộ lọc phân trạm */}
@@ -108,36 +110,15 @@ export default function KitchenKdsPage() {
 
         {/* Thống kê & Phím chức năng */}
         <div className="kds-header-right">
-          <div className="kds-counters">
-            <div className="counter-badge counter-pending">
-              <span className="cnt-num">{countPending}</span>
-              <span className="cnt-lbl">Chờ nấu</span>
-            </div>
-            <div className="counter-badge counter-cooking">
-              <span className="cnt-num">{countCooking}</span>
-              <span className="cnt-lbl">Đang nấu</span>
-            </div>
-            <div className="counter-badge counter-ready">
-              <span className="cnt-num">{countReady}</span>
-              <span className="cnt-lbl">Ra món</span>
-            </div>
-          </div>
 
           <button 
-            className="btn-kds-action btn-stock-toggle"
+            className="btn-kds-action btn-stock-toggle btn-stock-strong"
             onClick={() => setShowStockModal(true)}
             title="Quản lý món hết hàng"
           >
-            <Ban size={16} />
-            <span>Báo Hết Món ({menu.filter(m => m.isOutOfStock).length})</span>
-          </button>
-
-          <button 
-            className="btn-kds-icon" 
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            title={soundEnabled ? 'Tắt âm thanh' : 'Bật chuông'}
-          >
-            {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            <Ban size={18} />
+            <span>Báo hết món</span>
+            {outOfStockCount > 0 && <span className="stock-count">{outOfStockCount}</span>}
           </button>
         </div>
       </header>
@@ -181,19 +162,26 @@ export default function KitchenKdsPage() {
                           <span>#{item.orderId}</span>
                         </div>
                         <div className="kds-row-actions">
+                          {item.qty > 1 && (
+                            <div className="kds-part" title="Số phần làm trước">
+                              <button onClick={() => setPickOf(item, pickOf(item) - 1)} disabled={pickOf(item) <= 1} aria-label="Bớt"><Minus size={14} /></button>
+                              <span><strong>{pickOf(item)}</strong>/{item.qty}</span>
+                              <button onClick={() => setPickOf(item, pickOf(item) + 1)} disabled={pickOf(item) >= item.qty} aria-label="Thêm"><Plus size={14} /></button>
+                            </div>
+                          )}
                           {item.status === 'PENDING' && (
-                            <button className="btn-touch btn-touch-pending" onClick={() => advanceItemStatus(item.orderId, item.id)}>
-                              <Flame size={14} /> Nấu
+                            <button className="btn-touch btn-touch-pending" onClick={() => advance(item)}>
+                              <Flame size={14} /> Nấu{partLabel(item)}
                             </button>
                           )}
                           {item.status === 'COOKING' && (
-                            <button className="btn-touch btn-touch-cooking" onClick={() => advanceItemStatus(item.orderId, item.id)}>
-                              <Check size={14} /> Xong
+                            <button className="btn-touch btn-touch-cooking" onClick={() => advance(item)}>
+                              <Check size={14} /> Xong{partLabel(item)}
                             </button>
                           )}
                           {item.status === 'READY' && (
-                            <button className="btn-touch btn-touch-ready" onClick={() => advanceItemStatus(item.orderId, item.id)}>
-                              <CheckCircle2 size={14} /> Đã lên món
+                            <button className="btn-touch btn-touch-ready" onClick={() => advance(item)}>
+                              <CheckCircle2 size={14} /> Đã lên{partLabel(item)}
                             </button>
                           )}
                           {item.status !== 'READY' && (

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Scissors, Save, Move, Combine, Info } from 'lucide-react';
+import { Plus, Scissors, Save } from 'lucide-react';
 import FloorCanvas, { STATUS_META } from './FloorCanvas';
-import { seatsOf } from '../../context/floorLayout';
+import { seatsOf, FLOOR_AREAS, floorOfArea, withLiveStatus } from '../../context/floorLayout';
 import { useRestaurant } from '../../context/RestaurantContext';
 
 export default function TableConfigView() {
-  const { floor, floorActions } = useRestaurant();
-  const [selectedId, setSelectedId] = useState('L07');
+  const { floor: rawFloor, floorActions, tables, orders } = useRestaurant();
+  const floor = withLiveStatus(rawFloor, tables, orders);
+  const [selectedId, setSelectedId] = useState('L-HG6');
   const [nameDraft, setNameDraft] = useState('');
   const [message, setMessage] = useState(null);
   const selected = floor.tables.find(t => t.id === selectedId) || null;
@@ -33,8 +34,8 @@ export default function TableConfigView() {
     if (!nameDraft.trim()) return;
     notify(floorActions.renameTable(selected.id, nameDraft.trim()), 'Đã đổi tên bàn');
   };
-  const onAdd = () => {
-    const res = floorActions.addUnitTable();
+  const onAdd = (areaKey) => {
+    const res = floorActions.addUnitTable(areaKey);
     notify(res, res.error ? null : 'Đã thêm 1 bàn đôi mới');
     if (res.newTableId) setSelectedId(res.newTableId);
   };
@@ -42,35 +43,27 @@ export default function TableConfigView() {
   return (
     <main className="mg-content mg-floor">
       <section className="mg-card mg-floor-canvas-card">
-        <div className="mg-card-head">
-          <div>
-            <h2>Cấu hình bàn — Sảnh chính</h2>
-            <span className="mg-muted">Kéo thả để sắp xếp và ghép bàn. Mỗi ô là 1 bàn đôi (2 chỗ).</span>
-          </div>
-          <div className="mg-toolbar">
-            <button className="mg-btn-ghost" onClick={onAdd}><Plus size={15} /> Thêm bàn đôi</button>
-            <button className="mg-btn-ghost" disabled={!selected || selected.unitIds.length < 2} onClick={onSplit}><Scissors size={15} /> Tách bàn</button>
-          </div>
-        </div>
-
-        <div className="mg-config-hints">
-          <span><Combine size={14} /> Thả bàn lên bàn khác để <strong>ghép</strong> (tối đa 10 chỗ)</span>
-          <span><Move size={14} /> Thả vào ô trống để <strong>di chuyển</strong></span>
-          <span><Info size={14} /> Chọn bàn để đổi tên</span>
-        </div>
-
         {message && <div className={`mg-toast ${message.type}`}>{message.text}</div>}
 
-        <div className="mg-floor-room editable">
-          <FloorCanvas
-            floor={floor}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            editable
-            onJoin={onJoin}
-            onMove={onMove}
-          />
-        </div>
+        {FLOOR_AREAS.map(area => (
+          <div key={area.key} className="mg-area-block">
+            <div className="mg-area-head">
+              <strong>{area.name}</strong>
+              <button className="mg-btn-ghost small" onClick={() => onAdd(area.key)}><Plus size={14} /> Thêm bàn đôi</button>
+            </div>
+            <div className="mg-floor-room editable">
+              <FloorCanvas
+                floor={floorOfArea(floor, area.key)}
+                rows={area.rows}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                editable
+                onJoin={onJoin}
+                onMove={onMove}
+              />
+            </div>
+          </div>
+        ))}
       </section>
 
       <aside className="mg-side">
@@ -92,6 +85,9 @@ export default function TableConfigView() {
               <div className="mg-unit-chips">
                 {selected.unitIds.map(u => <span key={u} className="mg-unit-chip">{u}</span>)}
               </div>
+              {selected.unitIds.length > 1 && (
+                <button className="mg-btn-ghost mg-split-btn" onClick={onSplit}><Scissors size={15} /> Tách bàn</button>
+              )}
             </>
           ) : <p className="mg-muted">Chọn một bàn trên sơ đồ.</p>}
         </section>
@@ -99,14 +95,16 @@ export default function TableConfigView() {
         <section className="mg-card">
           <h3 className="mg-side-title">Danh sách bàn ({floor.tables.length})</h3>
           <div className="mg-table-list">
-            {floor.tables.map(t => (
+            {FLOOR_AREAS.flatMap(area => [
+              <span key={area.key} className="mg-tl-group">{area.name}</span>,
+              ...floor.tables.filter(t => t.area === area.key).map(t => (
               <button key={t.id} className={`mg-table-list-row ${t.id === selectedId ? 'active' : ''}`} onClick={() => setSelectedId(t.id)}>
                 <span className={`mg-dot ${STATUS_META[t.status].cls}`} />
                 <span className="mg-tl-name">{t.name}</span>
                 <span className="mg-tl-seats">{seatsOf(t)} chỗ</span>
                 {t.unitIds.length > 1 && <span className="mg-tl-tag">Ghép {t.unitIds.length}</span>}
               </button>
-            ))}
+            ))])}
           </div>
         </section>
       </aside>
