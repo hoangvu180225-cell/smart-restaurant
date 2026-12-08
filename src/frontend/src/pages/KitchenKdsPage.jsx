@@ -16,8 +16,14 @@ import {
 } from 'lucide-react';
 import { useRestaurant } from '../context/RestaurantContext';
 
+const QUEUE_GROUPS = [
+  { status: 'PENDING', title: 'Chờ nấu' },
+  { status: 'COOKING', title: 'Đang nấu' },
+  { status: 'READY', title: 'Sẵn sàng ra món' },
+];
+
 export default function KitchenKdsPage() {
-  const { orders, menu, advanceItemStatus, advanceAllItemsInOrder, toggleOutOfStock } = useRestaurant();
+  const { orders, menu, advanceItemStatus, cancelOrderItem, toggleOutOfStock } = useRestaurant();
   const [selectedStation, setSelectedStation] = useState('ALL');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showStockModal, setShowStockModal] = useState(false);
@@ -45,13 +51,12 @@ export default function KitchenKdsPage() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Lọc theo trạm
-  const filteredOrders = orders.map(ord => {
-    const matchingItems = selectedStation === 'ALL' 
-      ? ord.items 
-      : ord.items.filter(i => i.station === selectedStation);
-    return { ...ord, items: matchingItems };
-  }).filter(ord => ord.items.length > 0);
+  // Hàng đợi theo từng món: lọc trạm, bỏ món đã phục vụ, sắp theo trạng thái rồi theo thời gian chờ
+  const queueItems = orders
+    .flatMap(ord => ord.items.map(i => ({ ...i, orderId: ord.id, tableName: ord.tableName, orderedAt: i.orderedAt || ord.createdAt })))
+    .filter(i => i.status !== 'SERVED')
+    .filter(i => selectedStation === 'ALL' || i.station === selectedStation)
+    .sort((a, b) => new Date(a.orderedAt) - new Date(b.orderedAt));
 
   // Thống kê nhanh
   const allItems = orders.flatMap(o => o.items);
@@ -137,104 +142,71 @@ export default function KitchenKdsPage() {
         </div>
       </header>
 
-      {/* 2. Grid Vé Order */}
-      <main className="kds-main-grid">
-        {filteredOrders.length === 0 ? (
+      {/* 2. Hàng đợi món: chưa nấu lên trên, trong mỗi nhóm món chờ lâu nhất đứng đầu */}
+      <main className="kds-queue">
+        {queueItems.length === 0 ? (
           <div className="kds-empty-state">
             <UtensilsCrossed size={56} opacity={0.3} />
-            <h2>Trạm bếp hiện chưa có đơn nào!</h2>
-            <p>Khi khách quét mã QR tại bàn và gửi đơn, vé order sẽ tự động nhảy vào đây với âm chuông thông báo.</p>
+            <h2>Trạm bếp hiện chưa có món nào!</h2>
+            <p>Khi khách hoặc nhân viên gửi đơn, món sẽ tự động vào hàng đợi theo thời gian chờ.</p>
           </div>
         ) : (
-          filteredOrders.map(order => {
-            const elapsedMins = getElapsedMinutes(order.createdAt);
-            const isUrgent = elapsedMins >= 15;
-            const isWarning = elapsedMins >= 8 && elapsedMins < 15;
-            const allReady = order.items.every(i => i.status === 'READY');
-
+          QUEUE_GROUPS.map(group => {
+            const rows = queueItems.filter(i => i.status === group.status);
+            if (rows.length === 0) return null;
             return (
-              <div 
-                key={order.id} 
-                className={`kds-ticket ${isUrgent ? 'urgent' : isWarning ? 'warning' : ''} ${allReady ? 'all-ready' : ''}`}
-              >
-                {/* Header vé: Bàn số & Timer */}
-                <div className="ticket-header">
-                  <div className="ticket-table-info">
-                    <span className="ticket-table-num">{order.tableName}</span>
-                    <span className="ticket-id">#{order.id} · {order.guestCount} khách</span>
-                  </div>
-
-                  <div className={`ticket-timer ${isUrgent ? 'timer-urgent' : ''}`}>
-                    <Clock size={14} />
-                    <span>{getElapsedSeconds(order.createdAt)}</span>
-                  </div>
+              <section key={group.status} className={`kds-queue-group group-${group.status.toLowerCase()}`}>
+                <div className="kds-queue-head">
+                  <span className="kds-queue-dot" />
+                  <h2>{group.title}</h2>
+                  <span className="kds-queue-count">{rows.length} món</span>
                 </div>
-
-                {/* Danh sách món ăn trong vé */}
-                <div className="ticket-items-list">
-                  {order.items.map(item => (
-                    <div 
-                      key={item.id} 
-                      className={`ticket-item-row status-${item.status.toLowerCase()}`}
-                      onClick={() => advanceItemStatus(order.id, item.id)}
-                      title="Chạm để chuyển trạng thái tiếp theo"
-                    >
-                      <div className="item-qty-badge">
-                        <span>{item.qty}x</span>
-                      </div>
-
-                      <div className="item-details">
-                        <div className="item-name-line">
-                          <span className="item-name">{item.name}</span>
-                          <span className="item-station-tag">{item.station}</span>
+                <div className="kds-queue-list">
+                  {rows.map(item => {
+                    const mins = getElapsedMinutes(item.orderedAt);
+                    const level = mins >= 15 ? 'urgent' : mins >= 8 ? 'warning' : '';
+                    return (
+                      <div key={item.id} className={`kds-row ${level}`}>
+                        <span className={`kds-row-timer ${level}`}>
+                          <Clock size={14} />
+                          {getElapsedSeconds(item.orderedAt)}
+                        </span>
+                        <span className="kds-row-qty">{item.qty}×</span>
+                        <div className="kds-row-dish">
+                          <span className="kds-row-name">{item.name}</span>
+                          {item.note && <span className="kds-row-note">★ {item.note}</span>}
                         </div>
-                        {item.note && (
-                          <span className="item-note">★ {item.note}</span>
-                        )}
-                        <span className="item-ordered-by">Người gọi: {item.orderedBy}</span>
+                        <div className="kds-row-table">
+                          <strong>{item.tableName}</strong>
+                          <span>#{item.orderId}</span>
+                        </div>
+                        <div className="kds-row-actions">
+                          {item.status === 'PENDING' && (
+                            <button className="btn-touch btn-touch-pending" onClick={() => advanceItemStatus(item.orderId, item.id)}>
+                              <Flame size={14} /> Nấu
+                            </button>
+                          )}
+                          {item.status === 'COOKING' && (
+                            <button className="btn-touch btn-touch-cooking" onClick={() => advanceItemStatus(item.orderId, item.id)}>
+                              <Check size={14} /> Xong
+                            </button>
+                          )}
+                          {item.status === 'READY' && (
+                            <button className="btn-touch btn-touch-ready" onClick={() => advanceItemStatus(item.orderId, item.id)}>
+                              <CheckCircle2 size={14} /> Đã lên món
+                            </button>
+                          )}
+                          {item.status !== 'READY' && (
+                            <button className="btn-touch btn-touch-cancel" onClick={() => cancelOrderItem(item.orderId, item.id, 'Bếp hủy món (hết nguyên liệu / khách đổi ý)')}>
+                              <Ban size={14} /> Hủy
+                            </button>
+                          )}
+                        </div>
                       </div>
-
-                      {/* 1-Chạm Action Button */}
-                      <div className="item-status-action">
-                        {item.status === 'PENDING' && (
-                          <button className="btn-touch btn-touch-pending">
-                            <span>NẤU</span>
-                          </button>
-                        )}
-                        {item.status === 'COOKING' && (
-                          <button className="btn-touch btn-touch-cooking">
-                            <span>XONG</span>
-                          </button>
-                        )}
-                        {item.status === 'READY' && (
-                          <span className="ready-badge">
-                            <CheckCircle2 size={16} /> Lên bàn
-                          </span>
-                        )}
-                        {item.status === 'SERVED' && (
-                          <span className="served-badge">Đã lên</span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
-
-                {/* Footer vé: Thao tác hàng loạt */}
-                <div className="ticket-footer">
-                  <button 
-                    className="btn-bulk btn-bulk-cooking"
-                    onClick={() => advanceAllItemsInOrder(order.id, 'COOKING')}
-                  >
-                    Nấu tất cả
-                  </button>
-                  <button 
-                    className="btn-bulk btn-bulk-ready"
-                    onClick={() => advanceAllItemsInOrder(order.id, 'READY')}
-                  >
-                    Xong tất cả
-                  </button>
-                </div>
-              </div>
+              </section>
             );
           })
         )}

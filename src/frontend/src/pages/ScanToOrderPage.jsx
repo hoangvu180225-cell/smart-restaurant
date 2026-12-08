@@ -16,9 +16,15 @@ import {
   ChevronRight,
   X,
   Send,
-  Users
+  Users,
+  ArrowLeft,
+  ChefHat,
+  ChevronLeft,
+  UtensilsCrossed
 } from 'lucide-react';
 import { useRestaurant } from '../context/RestaurantContext';
+import { useSearchParams } from 'react-router-dom';
+import PhoneFrame from '../components/common/PhoneFrame';
 
 export default function ScanToOrderPage() {
   const { 
@@ -40,8 +46,9 @@ export default function ScanToOrderPage() {
   const [cart, setCart] = useState([
     { id: 'm1', name: 'Khởi Set Menu (Cá chẽm sốt khế)', price: 790000, qty: 1, orderedBy: 'Hoàng (Host)', note: '' }
   ]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState('Hoàng (Host)');
+  const [searchParams] = useSearchParams();
+  const [view, setView] = useState(['cart', 'bill', 'pay'].includes(searchParams.get('view')) ? searchParams.get('view') : 'menu');
+  const currentUser = 'Khách tại bàn';
   const [selectedDishForAdd, setSelectedDishForAdd] = useState(null);
   const [dishNote, setDishNote] = useState('');
   const [dishQty, setDishQty] = useState(1);
@@ -54,8 +61,7 @@ export default function ScanToOrderPage() {
   const [bellType, setBellType] = useState('Thêm đá & Khăn lạnh');
   const [bellNote, setBellNote] = useState('');
   const [bellSentNotice, setBellSentNotice] = useState(false);
-  const [showPayModal, setShowPayModal] = useState(false);
-  const [paySuccessNotice, setPaySuccessNotice] = useState(false);
+  const [paidAmount, setPaidAmount] = useState(0);
 
   // Lọc món
   const categories = ['ALL', 'Set Menu Trứ Danh', 'Món Khai Vị', 'Món Chính Đương Đại', 'Hầm Rượu Vang & Đồ Uống'];
@@ -108,7 +114,6 @@ export default function ScanToOrderPage() {
       }];
     });
     setSelectedDishForAdd(null);
-    setIsCartOpen(true);
   };
 
   const updateCartQty = (idx, delta) => {
@@ -130,7 +135,6 @@ export default function ScanToOrderPage() {
     if (result.success) {
       setCart([]);
       setShowOtpModal(false);
-      setIsCartOpen(false);
     } else {
       setOtpError(result.message);
     }
@@ -146,292 +150,310 @@ export default function ScanToOrderPage() {
 
   // Xác nhận Pay-at-table
   const handleConfirmPay = () => {
+    setPaidAmount(remainingToPay);
     payAtTable(currentTable.id, grandTotal, depositPaid);
-    setShowPayModal(false);
-    setPaySuccessNotice(true);
+    setView('paid');
   };
 
+  const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
+  const dishOf = (menuId) => menu.find(m => m.id === menuId);
+  const qtyInCart = (id) => cart.filter(i => i.id === id).reduce((s, i) => s + i.qty, 0);
+  const cartCount = cart.reduce((s, i) => s + i.qty, 0);
+  const STATUS_ORDER = { READY: 0, COOKING: 1, PENDING: 2, SERVED: 3 };
+  const sortedOrderedItems = [...allOrderedItems].sort((a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9));
+  const orderedQty = allOrderedItems.reduce((s, i) => s + i.qty, 0);
+  const quickAdd = (dish) => {
+    if (dish.isOutOfStock) return;
+    setCart(prev => {
+      const idx = prev.findIndex(i => i.id === dish.id && !i.note);
+      if (idx > -1) return prev.map((i, k) => k === idx ? { ...i, qty: i.qty + 1 } : i);
+      return [...prev, { id: dish.id, name: dish.name, price: dish.price, qty: 1, orderedBy: currentUser, note: '', station: dish.station }];
+    });
+  };
+  const STATUS = {
+    PENDING: { label: 'Chờ bếp', cls: 'is-pending' },
+    COOKING: { label: 'Đang nấu', cls: 'is-cooking' },
+    READY: { label: 'Sẵn sàng', cls: 'is-ready' },
+    SERVED: { label: 'Đã lên', cls: 'is-served' },
+  };
+  const billCode = `${currentTable.id}-0392`;
+  const billTime = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const billLines = Object.values(allOrderedItems.reduce((acc, i) => {
+    const key = `${i.menuId || i.name}-${i.price}`;
+    acc[key] = acc[key] ? { ...acc[key], qty: acc[key].qty + i.qty } : { key, name: i.name, price: i.price, qty: i.qty };
+    return acc;
+  }, {}));
+  const notices = (
+    <>
+      {bellSentNotice && <div className="kv-toast">Đã gọi nhân viên, vui lòng chờ giây lát.</div>}
+    </>
+  );
+
   return (
-    <div className="order-app-container">
-      {/* 1. Header Bàn & Thông tin phiên */}
-      <header className="order-header-bar">
-        <div className="order-header-info">
-          <div className="table-chip">
-            <span className="chip-table-name">{currentTable.name}</span>
-            <span className="chip-area">{currentTable.area}</span>
-          </div>
-
-          <div className="session-stats">
-            <span className="session-id">Phiên: #SESS-{currentTable.id}992</span>
-            {depositPaid > 0 && (
-              <span className="deposit-tag">Đã cọc: -{depositPaid.toLocaleString('vi-VN')}đ</span>
-            )}
-          </div>
-        </div>
-
-        {/* Nút chuông phục vụ thông minh & Thanh toán */}
-        <div className="order-header-actions">
-          <button 
-            className="btn-order-bell"
-            onClick={() => setShowBellModal(true)}
-            title="Chuông gọi phục vụ thông minh"
-          >
-            <BellRing size={16} />
-            <span className="bell-btn-text">Gọi Phục Vụ</span>
-          </button>
-
-          {orderedSubtotal > 0 && (
-            <button 
-              className="btn-order-pay"
-              onClick={() => setShowPayModal(true)}
-            >
-              <CreditCard size={16} />
-              <span>Thanh Toán ({remainingToPay.toLocaleString('vi-VN')}đ)</span>
+    <PhoneFrame screenBg="#FFFFFF" label={{ menu: 'Web App khách · Thực đơn tại bàn', cart: 'Web App khách · Giỏ hàng & gửi bếp', bill: 'Web App khách · Hóa đơn', pay: 'Web App khách · QR thanh toán', paid: 'Web App khách · Thanh toán thành công' }[view]}>
+    <div className="order-app-container qr-kv">
+      {/* 1. Thực đơn — cùng bố cục màn Chọn món của nhân viên */}
+      {view === 'menu' && (
+        <div className="kv-app">
+          <header className="kv-topbar">
+            <div className="kv-title-stack">
+              <h1 className="kv-title">{currentTable.name}</h1>
+              <span>{currentTable.area}</span>
+            </div>
+            <button className="kv-call-btn" onClick={() => setShowBellModal(true)} title="Gọi nhân viên">
+              <BellRing size={17} />
+              <span>Gọi nhân viên</span>
             </button>
-          )}
-        </div>
-      </header>
+          </header>
 
-      {/* Thông báo chuông / thanh toán */}
-      {bellSentNotice && (
-        <div className="alert-banner-toast">
-          <CheckCircle size={18} />
-          <span>Đã gửi tín hiệu chuông đến nhân viên sàn! Vui lòng chờ giây lát.</span>
-        </div>
-      )}
-      {paySuccessNotice && (
-        <div className="alert-banner-toast success">
-          <CheckCircle size={18} />
-          <span>Thanh toán tại bàn hoàn tất! Cảm ơn quý khách đã dùng bữa tại SmartRestaurant.</span>
-        </div>
-      )}
+          {notices}
 
-      {/* 2. Banner chào mừng & Trạng thái giỏ hàng nhóm */}
-      <div className="group-cart-banner">
-        <div className="group-left">
-          <Users size={16} />
-          <span>Bạn đang đặt món với tư cách:</span>
-          <select 
-            value={currentUser} 
-            onChange={(e) => setCurrentUser(e.target.value)}
-            className="current-user-select"
-          >
-            <option value="Hoàng (Host)">Hoàng (Host - Chủ Bàn)</option>
-            <option value="Minh Thảo">Minh Thảo (Bạn đi cùng)</option>
-            <option value="Anh Tuấn">Anh Tuấn (Bạn đi cùng)</option>
-          </select>
-        </div>
-        <div className="group-right">
-          <span>Giỏ hàng đồng bộ trực tiếp cho toàn bàn</span>
-        </div>
-      </div>
-
-      {/* 3. Thanh tìm kiếm & Tabs Danh Mục */}
-      <div className="menu-filter-section">
-        <div className="menu-search-box">
-          <Search size={18} className="search-icon" />
-          <input 
-            type="text" 
-            placeholder="Tìm món ngon, rượu vang, khai vị..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {searchQuery && (
-            <button onClick={() => setSearchQuery('')} className="btn-clear-search">✕</button>
-          )}
-        </div>
-
-        <div className="category-scroll-tabs">
-          {categories.map(cat => (
-            <button 
-              key={cat} 
-              className={`cat-pill ${selectedCategory === cat ? 'active' : ''}`}
-              onClick={() => setSelectedCategory(cat)}
-            >
-              {cat === 'ALL' ? 'Tất Cả Món' : cat}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 4. Danh Sách Món Ăn (Menu Grid) */}
-      <main className="menu-items-grid">
-        {filteredMenu.map(dish => (
-          <div 
-            key={dish.id} 
-            className={`dish-card ${dish.isOutOfStock ? 'dish-out-of-stock' : ''}`}
-          >
-            <div className="dish-img-container">
-              <img src={dish.image} alt={dish.name} className="dish-card-img" />
-              {dish.tag && !dish.isOutOfStock && (
-                <span className="dish-tag-badge">{dish.tag}</span>
-              )}
-              {dish.isOutOfStock && (
-                <div className="dish-out-overlay">
-                  <span>TẠM HẾT MÓN</span>
-                </div>
-              )}
-            </div>
-
-            <div className="dish-info-content">
-              <h3 className="dish-title">{dish.name}</h3>
-              <p className="dish-desc">{dish.description}</p>
-              
-              <div className="dish-footer-row">
-                <span className="dish-price">{dish.price.toLocaleString('vi-VN')} đ</span>
-                
-                <button 
-                  className="btn-add-dish"
-                  disabled={dish.isOutOfStock}
-                  onClick={() => handleOpenAddModal(dish)}
-                >
-                  <Plus size={16} />
-                  <span>{dish.isOutOfStock ? 'Hết món' : 'Thêm'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </main>
-
-      {/* 5. Live Item Tracker (Món đã gửi vào bếp) */}
-      {allOrderedItems.length > 0 && (
-        <section className="live-order-tracker-card">
-          <div className="tracker-header">
-            <div className="tracker-title-group">
-              <Clock size={18} className="tracker-clock-icon" />
-              <h3>Tiến Trình Ra Món Tại Bếp ({allOrderedItems.length} món)</h3>
-            </div>
-            <span className="tracker-desc">Tự động cập nhật thời gian thực từ trạm bếp KDS</span>
-          </div>
-
-          <div className="ordered-items-list">
-            {allOrderedItems.map(item => (
-              <div key={item.id} className="ordered-item-row">
-                <div className="ordered-item-main">
-                  <span className="ordered-qty">{item.qty}x</span>
-                  <div className="ordered-names">
-                    <span className="ordered-dish-name">{item.name}</span>
-                    <span className="ordered-by-tag">Đặt bởi: {item.orderedBy} {item.note ? `· "${item.note}"` : ''}</span>
-                  </div>
-                </div>
-
-                <div className="ordered-item-status-col">
-                  {item.status === 'PENDING' && (
-                    <div className="status-pending-group">
-                      <span className="badge-status-pending">Chờ Bếp Nấu</span>
-                      {/* US10: Khách tự bấm hủy món PENDING */}
-                      <button 
-                        className="btn-cancel-pending"
-                        onClick={() => cancelOrderItem(item.orderId, item.id, 'Khách tự hủy trên App')}
-                        title="Tự bấm hủy không cần gọi bồi bàn"
-                      >
-                        <Trash2 size={13} /> Hủy món
-                      </button>
-                    </div>
-                  )}
-
-                  {item.status === 'COOKING' && (
-                    <div className="status-cooking-group">
-                      <span className="badge-status-cooking">Đang Chế Biến</span>
-                      {/* US11: Món đang nấu thì khóa tự hủy */}
-                      <span className="locked-cancel-tip" title="Món đang nấu, cần gọi phục vụ nếu muốn can thiệp">
-                        <Lock size={12} /> Đã khóa hủy
-                      </span>
-                    </div>
-                  )}
-
-                  {item.status === 'READY' && (
-                    <span className="badge-status-ready">
-                      <CheckCircle size={14} /> Món Sẵn Sàng (Đang mang ra)
-                    </span>
-                  )}
-
-                  {item.status === 'SERVED' && (
-                    <span className="badge-status-served">Đã Phục Vụ</span>
-                  )}
-                </div>
-              </div>
+          <div className="kv-pills">
+            {categories.map(cat => (
+              <button key={cat} className={`kv-pill ${selectedCategory === cat ? 'active' : ''}`} onClick={() => setSelectedCategory(cat)}>
+                {cat === 'ALL' ? 'Tất cả' : cat}
+              </button>
             ))}
           </div>
-        </section>
-      )}
 
-      {/* 6. Thanh nổi Giỏ Hàng Nhóm (Floating Group Cart Bar) */}
-      {cart.length > 0 && !isCartOpen && (
-        <div className="floating-cart-bar" onClick={() => setIsCartOpen(true)}>
-          <div className="cart-bar-left">
-            <div className="cart-icon-wrapper">
-              <ShoppingBag size={20} />
-              <span className="cart-badge-count">{cart.reduce((s, i) => s + i.qty, 0)}</span>
-            </div>
-            <div className="cart-bar-summary">
-              <span className="cart-bar-lbl">Giỏ hàng nhóm của bàn</span>
-              <span className="cart-bar-price">{cartSubtotal.toLocaleString('vi-VN')} đ</span>
-            </div>
+          <div className="kv-menu-list">
+            {filteredMenu.map(dish => {
+              const q = qtyInCart(dish.id);
+              return (
+                <div key={dish.id} className={`kv-menu-row ${dish.isOutOfStock ? 'out' : ''}`}>
+                  <img src={dish.image} alt={dish.name} className="kv-menu-thumb" onClick={() => handleOpenAddModal(dish)} />
+                  <div className="kv-menu-info" onClick={() => handleOpenAddModal(dish)}>
+                    <span className="kv-menu-name">{dish.name}</span>
+                    {dish.tag && !dish.isOutOfStock && <span className="kv-menu-tag">{dish.tag}</span>}
+                    <span className="kv-menu-price">{dish.isOutOfStock ? 'Tạm hết món' : fmt(dish.price)}</span>
+                  </div>
+                  <button className={`kv-add-btn ${q ? 'has-qty' : ''}`} disabled={dish.isOutOfStock} onClick={() => quickAdd(dish)} title="Thêm món">
+                    {q ? q : <Plus size={20} />}
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
-          <button className="btn-open-cart">
-            <span>Xem Giỏ & Gửi Bếp</span>
-            <ChevronRight size={18} />
-          </button>
+          {(cartCount > 0 || allOrderedItems.length > 0) && (
+            <button className="kv-bottom-cta" onClick={() => setView('cart')}>
+              {cartCount > 0 ? `Xem giỏ hàng · ${cartCount} món mới · ${fmt(cartSubtotal)}` : `Xem món đã gọi · ${orderedQty} món`}
+            </button>
+          )}
         </div>
       )}
 
-      {/* 7. Drawer Giỏ Hàng Nhóm */}
-      {isCartOpen && (
-        <div className="cart-drawer-backdrop" onClick={() => setIsCartOpen(false)}>
-          <div className="cart-drawer-content" onClick={(e) => e.stopPropagation()}>
-            <div className="cart-drawer-header">
-              <div className="drawer-title-group">
-                <ShoppingBag size={20} />
-                <h3>Giỏ Hàng Nhóm — {currentTable.name}</h3>
-              </div>
-              <button onClick={() => setIsCartOpen(false)} className="btn-close-drawer">
-                <X size={20} />
-              </button>
+      {/* 2. Giỏ hàng — dựa trên màn Đơn của bàn của nhân viên */}
+      {view === 'cart' && (
+        <div className="kv-app kv-order">
+          <header className="kv-topbar centered">
+            <button className="kv-icon-btn" onClick={() => setView('menu')} title="Quay lại thực đơn"><ChevronLeft size={26} /></button>
+            <h1 className="kv-title">Giỏ hàng · {currentTable.name}</h1>
+            <span className="kv-icon-btn" aria-hidden="true" />
+          </header>
+
+          <div className="kv-action-chips">
+            {depositPaid > 0 && <span className="kv-achip promo"><CreditCard size={16} /> Đã cọc {fmt(depositPaid)}</span>}
+            <span className="kv-achip"><Users size={16} /> {currentTable.area}</span>
+          </div>
+
+          {notices}
+
+          <div className="kv-order-list">
+            <div className="kv-section-head">
+              <span>Món chờ gửi bếp</span>
+              <em>{cartCount} món</em>
             </div>
-
-            <div className="cart-drawer-body">
-              {cart.map((item, idx) => (
-                <div key={idx} className="cart-item-row">
-                  <div className="cart-item-left">
-                    <span className="cart-item-name">{item.name}</span>
-                    <span className="cart-item-meta">
-                      {item.price.toLocaleString('vi-VN')}đ · Người thêm: <strong>{item.orderedBy}</strong>
-                    </span>
-                    {item.note && <span className="cart-item-note">Ghi chú: {item.note}</span>}
+            {cart.length === 0 && <p className="kv-empty small">Chưa có món mới. Bấm + để chọn thêm.</p>}
+            {cart.map((item, idx) => {
+              const dish = dishOf(item.id);
+              return (
+                <div key={`c-${idx}`} className="kv-order-row">
+                  {dish ? <img src={dish.image} alt="" className="kv-order-thumb" /> : <div className="kv-order-thumb placeholder"><UtensilsCrossed size={18} /></div>}
+                  <div className="kv-order-info">
+                    <span className="kv-order-name">{item.name} <em className="kv-new-tag">Mới</em></span>
+                    {item.note && <span className="kv-order-note">{item.note}</span>}
+                    <strong className="kv-order-price">{fmt(item.price)}</strong>
                   </div>
-
-                  <div className="cart-item-actions">
-                    <button onClick={() => updateCartQty(idx, -1)} className="btn-qty">
-                      <Minus size={14} />
-                    </button>
-                    <span className="cart-qty-val">{item.qty}</span>
-                    <button onClick={() => updateCartQty(idx, 1)} className="btn-qty">
-                      <Plus size={14} />
-                    </button>
+                  <div className="kv-order-side">
+                    <button className="kv-cancel" onClick={() => updateCartQty(idx, -item.qty)}>Xóa</button>
+                    <div className="kv-stepper">
+                      <button onClick={() => updateCartQty(idx, -1)}><Minus size={16} /></button>
+                      <span>{item.qty}</span>
+                      <button onClick={() => updateCartQty(idx, 1)}><Plus size={16} /></button>
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
 
-            <div className="cart-drawer-footer">
-              <div className="cart-total-row">
-                <span>Tổng tiền giỏ:</span>
-                <span className="cart-total-price">{cartSubtotal.toLocaleString('vi-VN')} đ</span>
+            <div className="kv-section-head">
+              <span>Món đã gọi</span>
+              <em>{orderedQty} món</em>
+            </div>
+            {allOrderedItems.length === 0 && <p className="kv-empty small">Chưa gửi món nào vào bếp.</p>}
+            {sortedOrderedItems.map(item => {
+              const st = STATUS[item.status];
+              const dish = dishOf(item.menuId);
+              return (
+                <div key={item.id} className="kv-order-row sent">
+                  {dish ? <img src={dish.image} alt="" className="kv-order-thumb" /> : <div className="kv-order-thumb placeholder"><UtensilsCrossed size={18} /></div>}
+                  <div className="kv-order-info">
+                    <span className="kv-order-name">{item.name}</span>
+                    {item.note && <span className="kv-order-note">{item.note}</span>}
+                    <strong className="kv-order-price">{fmt(item.price)}</strong>
+                  </div>
+                  <div className="kv-order-side">
+                    {item.status !== 'SERVED' && st && <span className={`kv-status ${st.cls}`}>{st.label}</span>}
+                    <span className="kv-sent-qty">SL: {item.qty}</span>
+                    {item.status === 'PENDING' && (
+                      <button className="kv-cancel" onClick={() => cancelOrderItem(item.orderId, item.id, 'Khách tự hủy trên App')}>Hủy món</button>
+                    )}
+                    {item.status === 'COOKING' && (
+                      <button className="kv-cancel muted" onClick={() => { setBellType('Yêu cầu hủy món đang nấu'); setBellNote(item.name); setShowBellModal(true); }}>Nhờ NV hủy</button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <button className="kv-fab" onClick={() => setView('menu')} title="Thêm món"><Plus size={28} /></button>
+
+          <footer className="kv-order-footer">
+            <div className="kv-total-row">
+              <span>Còn phải trả <em>{allOrderedItems.reduce((s, i) => s + i.qty, 0)} món</em></span>
+              <strong>{fmt(remainingToPay)}</strong>
+            </div>
+            <div className="kv-footer-btns">
+              <button className="kv-btn-outline small" onClick={() => setShowBellModal(true)}>
+                <BellRing size={18} />
+                <span>Gọi NV</span>
+              </button>
+              <button className="kv-btn-outline" disabled={cart.length === 0} onClick={() => setShowOtpModal(true)}>
+                Gửi bếp{cartCount > 0 ? ` (${cartCount})` : ''}
+              </button>
+              <button className="kv-btn-solid" disabled={allOrderedItems.length === 0} onClick={() => setView('bill')}>Thanh toán</button>
+            </div>
+          </footer>
+        </div>
+      )}
+
+      {/* 3. Hóa đơn tạm tính của bàn */}
+      {view === 'bill' && (
+        <div className="kv-app kv-order">
+          <header className="kv-topbar centered">
+            <button className="kv-icon-btn" onClick={() => setView('cart')} title="Quay lại giỏ hàng"><ChevronLeft size={26} /></button>
+            <h1 className="kv-title">Hóa đơn · {currentTable.name}</h1>
+            <span className="kv-icon-btn" aria-hidden="true" />
+          </header>
+
+          <div className="qr-bill-body">
+            <div className="qr-receipt">
+              <div className="qr-receipt-head">
+                <span className="kv-brand-mark">S</span>
+                <strong>SmartRestaurant</strong>
+                <span>{currentTable.area} · {currentTable.name}</span>
+                <span>Mã HĐ {billCode} · {billTime}</span>
               </div>
 
-              {/* US08: Bấm gửi bếp mở Host OTP */}
-              <button 
-                className="btn-submit-kitchen"
-                onClick={() => setShowOtpModal(true)}
-              >
-                <Lock size={16} />
-                <span>Chốt Đơn Gửi Bếp (Yêu Cầu Host OTP)</span>
+              <div className="qr-receipt-cols">
+                <span>Món</span><span>SL</span><span>Thành tiền</span>
+              </div>
+              {billLines.map(line => (
+                <div key={line.key} className="qr-receipt-line">
+                  <div className="qr-receipt-dish">
+                    <span>{line.name}</span>
+                    <em>{fmt(line.price)}</em>
+                  </div>
+                  <span className="qr-receipt-qty">{line.qty}</span>
+                  <strong>{fmt(line.price * line.qty)}</strong>
+                </div>
+              ))}
+              {billLines.length === 0 && <p className="kv-empty small">Bàn chưa có món nào trong hóa đơn.</p>}
+
+              <div className="qr-receipt-sum">
+                <div><span>Tổng tiền món ({orderedQty} món)</span><strong>{fmt(orderedSubtotal)}</strong></div>
+                {depositPaid > 0 && <div className="deduct"><span>Trừ tiền cọc giữ chỗ</span><strong>-{fmt(depositPaid)}</strong></div>}
+                <div className="grand"><span>Cần thanh toán</span><strong>{fmt(remainingToPay)} đ</strong></div>
+              </div>
+            </div>
+
+            {cartCount > 0 && (
+              <p className="qr-bill-note">{cartCount} món trong giỏ chưa gửi bếp nên chưa tính vào hóa đơn.</p>
+            )}
+          </div>
+
+          <footer className="kv-order-footer">
+            <div className="kv-total-row">
+              <span>Cần thanh toán</span>
+              <strong>{fmt(remainingToPay)}</strong>
+            </div>
+            <div className="qr-footer-btns">
+              <button className="kv-btn-outline" onClick={() => { setBellType('Yêu cầu thanh toán tiền mặt / thẻ'); setBellNote(''); setShowBellModal(true); }}>
+                Tiền mặt / Thẻ
+              </button>
+              <button className="kv-btn-solid" disabled={remainingToPay <= 0 && orderedSubtotal <= 0} onClick={() => setView('pay')}>
+                <QrCode size={18} /> Thanh toán QR
               </button>
             </div>
+          </footer>
+        </div>
+      )}
+
+      {/* 4. QR chuyển khoản (VietQR động) */}
+      {view === 'pay' && (
+        <div className="kv-app kv-order">
+          <header className="kv-topbar centered">
+            <button className="kv-icon-btn" onClick={() => setView('bill')} title="Quay lại hóa đơn"><ChevronLeft size={26} /></button>
+            <h1 className="kv-title">Thanh toán QR</h1>
+            <span className="kv-icon-btn" aria-hidden="true" />
+          </header>
+
+          <div className="qr-pay-body">
+            <div className="qr-pay-amount">
+              <span>Số tiền cần chuyển</span>
+              <strong>{fmt(remainingToPay)} đ</strong>
+              <em>{currentTable.name} · Mã HĐ {billCode}</em>
+            </div>
+
+            <div className="qr-pay-card">
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data=VIETQR-SMARTRESTAURANT-${billCode}-${remainingToPay}`}
+                alt="Mã VietQR thanh toán"
+                className="qr-pay-img"
+              />
+              <span className="qr-pay-scan"><QrCode size={14} /> Mở app ngân hàng và quét mã VietQR</span>
+              <span className="qr-pay-timer"><Clock size={13} /> Mã có hiệu lực trong 14:59</span>
+            </div>
+
+            <div className="qr-pay-info">
+              <div><span>Ngân hàng</span><strong>Vietcombank (demo)</strong></div>
+              <div><span>Chủ tài khoản</span><strong>CONG TY SMARTRESTAURANT</strong></div>
+              <div><span>Số tài khoản</span><strong>0000 1234 5678</strong></div>
+              <div><span>Nội dung CK</span><strong>SR {billCode}</strong></div>
+            </div>
           </div>
+
+          <footer className="kv-order-footer">
+            <button className="kv-btn-solid full" onClick={handleConfirmPay}>
+              <CheckCircle size={18} /> Tôi đã chuyển khoản
+            </button>
+          </footer>
+        </div>
+      )}
+
+      {/* 5. Thanh toán thành công */}
+      {view === 'paid' && (
+        <div className="kv-app qr-paid">
+          <div className="qr-paid-icon"><CheckCircle size={44} /></div>
+          <h2>Thanh toán thành công</h2>
+          <p>Đã nhận {fmt(paidAmount)} đ cho {currentTable.name}. Cảm ơn quý khách đã dùng bữa tại SmartRestaurant!</p>
+          <div className="qr-receipt-sum compact">
+            <div><span>Mã hóa đơn</span><strong>{billCode}</strong></div>
+            <div><span>Thời gian</span><strong>{billTime}</strong></div>
+          </div>
+          <button className="kv-btn-outline full" onClick={() => setView('menu')}>Về thực đơn</button>
         </div>
       )}
 
@@ -462,11 +484,6 @@ export default function ScanToOrderPage() {
                   value={dishNote}
                   onChange={(e) => setDishNote(e.target.value)}
                 />
-              </div>
-
-              <div className="orderer-row">
-                <span>Người gọi món:</span>
-                <strong>{currentUser}</strong>
               </div>
             </div>
 
@@ -539,7 +556,8 @@ export default function ScanToOrderPage() {
                 'Xin thêm gia vị / Nước mắm / Ớt',
                 'Dọn bớt đĩa bát trống',
                 'Cần hỗ trợ tư vấn rượu',
-                'Yêu cầu kiểm tra tiến độ món'
+                'Yêu cầu kiểm tra tiến độ món',
+                'Yêu cầu hủy món đang nấu'
               ].map(opt => (
                 <button 
                   key={opt}
@@ -574,56 +592,7 @@ export default function ScanToOrderPage() {
         </div>
       )}
 
-      {/* 11. Modal Pay-at-Table & VietQR Động (US13) */}
-      {showPayModal && (
-        <div className="kds-modal-backdrop" onClick={() => setShowPayModal(false)}>
-          <div className="pay-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="pay-modal-header">
-              <CreditCard size={24} />
-              <h3>Tự Thanh Toán Tại Bàn (Pay-at-Table)</h3>
-              <p>Khấu trừ tự động 100% tiền cọc giữ chỗ trước đó.</p>
-            </div>
-
-            <div className="bill-breakdown">
-              <div className="bill-row">
-                <span>Tổng tiền món ăn đã dùng ({allOrderedItems.length} món):</span>
-                <strong>{orderedSubtotal.toLocaleString('vi-VN')} đ</strong>
-              </div>
-              <div className="bill-row deposit-deduct">
-                <span>Khấu trừ tiền cọc giữ chỗ (100%):</span>
-                <strong>-{depositPaid.toLocaleString('vi-VN')} đ</strong>
-              </div>
-              <div className="bill-row grand-total">
-                <span>Số tiền còn lại cần thanh toán:</span>
-                <span className="pay-final-price">{remainingToPay.toLocaleString('vi-VN')} đ</span>
-              </div>
-            </div>
-
-            {/* Mã VietQR động */}
-            <div className="vietqr-container">
-              <div className="qr-box">
-                <img 
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=247-VIETQR-SMARTRESTAURANT-${currentTable.id}-${remainingToPay}`}
-                  alt="VietQR Pay-at-table"
-                  className="vietqr-img"
-                />
-              </div>
-              <span className="qr-hint">Quét mã bằng app ngân hàng (VietQR / Napas 247)</span>
-              <span className="qr-content-desc">Nội dung CK: <strong>SR {currentTable.id} SESS992</strong></span>
-            </div>
-
-            <div className="pay-btn-group">
-              <button onClick={() => setShowPayModal(false)} className="btn-pay-cancel">
-                Đóng
-              </button>
-              <button onClick={handleConfirmPay} className="btn-pay-confirm">
-                <CheckCircle size={16} />
-                <span>Xác Nhận Đã Thanh Toán Xong</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
+    </PhoneFrame>
   );
 }
