@@ -8,6 +8,10 @@
 
 ## 1. Bảng Quy Tắc Nghiệp Vụ Chi Tiết
 
+> **Áp dụng theo giai đoạn** (xem [09-step-7-readiness.md](../09-step-7-readiness.md)):
+> * **Giai đoạn 1 — MVP:** áp dụng đầy đủ BR-03 → BR-07, BR-09, BR-10, BR-11. **BR-02** áp dụng ở dạng rút gọn: khách vẫn chọn khu vực ưu tiên, nhưng Quản lý xếp bàn thủ công. **BR-06** tính với tiền cọc = 0.
+> * **Giai đoạn 2 — Mở rộng:** bổ sung **BR-01** (cọc động), **BR-08** (tự nhả bàn khi No-Show) và phần AI tự xếp bàn ở mốc T-60 của **BR-02**.
+
 | Mã Quy Tắc | Tên Quy Tắc Nghiệp Vụ | Mô Tả & Công Thức Tính | Cơ Chế Tự Động & Xử Lý Vi Phạm |
 | :--- | :--- | :--- | :--- |
 | **BR-01** | **Chính sách đặt cọc động (Dynamic Deposit)** | Nhóm từ 6 khách trở lên hoặc đặt phòng tiệc VIP bắt buộc đặt cọc giữ chỗ $500.000\text{ ₫}$. Nhóm dưới 6 người tại Sảnh Chính/Sân Vườn được miễn cọc. | Hệ thống sinh mã VietQR động với số tiền cọc; đơn giữ ở `PENDING` (`deposit_status = PENDING`). Webhook xác nhận cọc → `PENDING_ALLOCATION`. Sau 30 phút không hoàn tất cọc, hệ thống tự động hủy đơn (`CANCELLED`) và giải phóng khung giờ. Đơn miễn cọc được tạo thẳng ở `PENDING_ALLOCATION`. |

@@ -30,29 +30,29 @@ The V1 backlog includes 21 user stories mapped 1-to-1 to 21 use cases. These sto
 
 #### Danh Mục 21 User Stories (V1 Backlog):
 
-| Mã US | Tác Nhân (Role) | Câu Chuyện Người Dùng (User Story Format: As a... I want... So that...) | Ánh Xạ UC |
-| :--- | :--- | :--- | :---: |
-| **US01** | Thực khách | Là thực khách, tôi muốn trò chuyện với Chatbot AI để nhận gợi ý món ăn, không gian và khung giờ vắng phù hợp. | UC01 |
-| **US02** | Thực khách | Là khách hàng, tôi muốn đăng ký đặt bàn và chọn vị trí ưu tiên mềm để AI sắp xếp theo sở thích của tôi. | UC02 |
-| **US03** | Khách đoàn/VIP | Là khách đi đoàn đông ($\ge 6$) hoặc phòng VIP, tôi muốn thanh toán cọc VietQR tự động để giữ chỗ chắc chắn. | UC03 |
-| **US04** | Hệ thống AI | Là hệ thống AI, tôi muốn tự động phân bổ bàn trước 60 phút và gửi SMS Host OTP để tối đa hóa công suất sàn. | UC04 |
-| **US05** | Thực khách | Là khách tại bàn (hoặc người đến trước), tôi muốn quét QR để xem ngay Menu và Order List mà không bị chặn bởi mật khẩu. | UC05 |
-| **US06** | Khách vãng lai | Là khách vãng lai, tôi muốn quét QR bàn trống để hệ thống kiểm tra lịch và kích hoạt phiên ăn tức thì. | UC06 |
-| **US07** | Khách cùng bàn | Là thành viên cùng bàn, tôi muốn tham gia Giỏ hàng nhóm thời gian thực để cùng bạn bè chọn món trên điện thoại riêng. | UC07 |
-| **US08** | Chủ bàn (Host) | Là chủ bàn, tôi muốn nhập mã Host OTP để chốt đơn gửi bếp, tránh người ngoài quét trộm QR phá hoại làm phát sinh bill. | UC08 |
-| **US09** | Đầu bếp | Là đầu bếp, tôi muốn nhận order theo trạm trên màn hình KDS và chạm 1-chạm để chuyển trạng thái COOKING và READY. | UC09 |
-| **US10** | Khách hàng | Là khách hàng, tôi muốn tự do bấm hủy món đang ở trạng thái PENDING để đổi món khác mà không cần gọi bồi bàn. | UC10 |
-| **US11** | Khách hàng | Là khách hàng, tôi muốn gọi nhân viên hỗ trợ khi muốn hủy món đang COOKING để kiểm tra với bếp trước khi hủy. | UC11 |
-| **US12** | Khách hàng | Là khách hàng, tôi muốn bấm chuông gọi phục vụ thông minh để yêu cầu đá, khăn lạnh, gia vị trực tiếp từ điện thoại. | UC12 |
-| **US13** | Khách hàng | Là khách hàng, tôi muốn tự thanh toán tại bàn (Pay-at-table) được khấu trừ 100% tiền cọc và quét VietQR động. | UC13 |
-| **US14** | Nhân viên sàn | Là nhân viên phục vụ, tôi muốn nhận danh sách bàn DIRTY và bấm nút xác nhận dọn xong để đưa bàn về AVAILABLE. | UC14 |
-| **US15** | Hệ thống Cron | Là hệ thống tự động, tôi muốn tự động phạt 100% cọc và nhả bàn khi khách trễ hẹn quá 20 phút (No-Show). | UC15 |
-| **US16** | Quản lý / Phục vụ| Là nhân viên, tôi muốn quan sát sơ đồ mặt bằng 2D thời gian thực với 4 màu trạng thái để nắm bắt nhịp độ phục vụ. | UC16 |
-| **US17** | Đầu bếp / Quản lý| Là đầu bếp/quản lý, tôi muốn chạm 1 nút để báo hết món tức thì trên toàn bộ Web App của khách khi thiếu nguyên liệu. | UC17 |
-| **US18** | Quản lý nhà hàng | Là quản lý, tôi muốn xem Dashboard KPI doanh thu và đo lường tỷ lệ tự phục vụ (Self-service rate) của khách hàng. | UC18 |
-| **US19** | Hệ thống CSDL | Là hệ thống, tôi muốn PostgreSQL Trigger tự động ghi nhật ký bất biến khi phát sinh hành vi nhạy cảm (hủy món, hoàn tiền). | UC19 |
-| **US20** | Quản lý / Auditor| Là quản lý, tôi muốn tra cứu nhật ký kiểm toán bất biến để rà soát các hành vi hủy món và ngăn chặn gian lận nội bộ. | UC20 |
-| **US21** | Quản trị viên | Là Admin, tôi muốn quản trị tài khoản người dùng, phân quyền RBAC và cấu hình các tham số ngưỡng cọc / thuật toán AI. | UC21 |
+| Mã US | Giai Đoạn | Tác Nhân (Role) | Câu Chuyện Người Dùng (User Story Format: As a... I want... So that...) | Ánh Xạ UC |
+| :--- | :---: | :--- | :--- | :---: |
+| **US01** | GĐ2 | Thực khách | Là thực khách, tôi muốn trò chuyện với Chatbot AI để nhận gợi ý món ăn, không gian và khung giờ vắng phù hợp. | UC01 |
+| **US02** | GĐ1 (xếp bàn thủ công) | Thực khách | Là khách hàng, tôi muốn đăng ký đặt bàn và chọn vị trí ưu tiên mềm để AI sắp xếp theo sở thích của tôi. | UC02 |
+| **US03** | GĐ2 | Khách đoàn/VIP | Là khách đi đoàn đông ($\ge 6$) hoặc phòng VIP, tôi muốn thanh toán cọc VietQR tự động để giữ chỗ chắc chắn. | UC03 |
+| **US04** | GĐ2 | Hệ thống AI | Là hệ thống AI, tôi muốn tự động phân bổ bàn trước 60 phút và gửi SMS Host OTP để tối đa hóa công suất sàn. | UC04 |
+| **US05** | GĐ1 | Thực khách | Là khách tại bàn (hoặc người đến trước), tôi muốn quét QR để xem ngay Menu và Order List mà không bị chặn bởi mật khẩu. | UC05 |
+| **US06** | GĐ1 | Khách vãng lai | Là khách vãng lai, tôi muốn quét QR bàn trống để hệ thống kiểm tra lịch và kích hoạt phiên ăn tức thì. | UC06 |
+| **US07** | GĐ1 (Redis: GĐ2) | Khách cùng bàn | Là thành viên cùng bàn, tôi muốn tham gia Giỏ hàng nhóm thời gian thực để cùng bạn bè chọn món trên điện thoại riêng. | UC07 |
+| **US08** | GĐ1 | Chủ bàn (Host) | Là chủ bàn, tôi muốn nhập mã Host OTP để chốt đơn gửi bếp, tránh người ngoài quét trộm QR phá hoại làm phát sinh bill. | UC08 |
+| **US09** | GĐ1 | Đầu bếp | Là đầu bếp, tôi muốn nhận order theo trạm trên màn hình KDS và chạm 1-chạm để chuyển trạng thái COOKING và READY. | UC09 |
+| **US10** | GĐ1 | Khách hàng | Là khách hàng, tôi muốn tự do bấm hủy món đang ở trạng thái PENDING để đổi món khác mà không cần gọi bồi bàn. | UC10 |
+| **US11** | GĐ1 | Khách hàng | Là khách hàng, tôi muốn gọi nhân viên hỗ trợ khi muốn hủy món đang COOKING để kiểm tra với bếp trước khi hủy. | UC11 |
+| **US12** | GĐ1 | Khách hàng | Là khách hàng, tôi muốn bấm chuông gọi phục vụ thông minh để yêu cầu đá, khăn lạnh, gia vị trực tiếp từ điện thoại. | UC12 |
+| **US13** | GĐ1 (cọc = 0) | Khách hàng | Là khách hàng, tôi muốn tự thanh toán tại bàn (Pay-at-table) được khấu trừ 100% tiền cọc và quét VietQR động. | UC13 |
+| **US14** | GĐ1 | Nhân viên sàn | Là nhân viên phục vụ, tôi muốn nhận danh sách bàn DIRTY và bấm nút xác nhận dọn xong để đưa bàn về AVAILABLE. | UC14 |
+| **US15** | GĐ2 | Hệ thống Cron | Là hệ thống tự động, tôi muốn tự động phạt 100% cọc và nhả bàn khi khách trễ hẹn quá 20 phút (No-Show). | UC15 |
+| **US16** | GĐ1 | Quản lý / Phục vụ| Là nhân viên, tôi muốn quan sát sơ đồ mặt bằng 2D thời gian thực với 4 màu trạng thái để nắm bắt nhịp độ phục vụ. | UC16 |
+| **US17** | GĐ1 | Đầu bếp / Quản lý| Là đầu bếp/quản lý, tôi muốn chạm 1 nút để báo hết món tức thì trên toàn bộ Web App của khách khi thiếu nguyên liệu. | UC17 |
+| **US18** | GĐ2 | Quản lý nhà hàng | Là quản lý, tôi muốn xem Dashboard KPI doanh thu và đo lường tỷ lệ tự phục vụ (Self-service rate) của khách hàng. | UC18 |
+| **US19** | GĐ1 | Hệ thống CSDL | Là hệ thống, tôi muốn PostgreSQL Trigger tự động ghi nhật ký bất biến khi phát sinh hành vi nhạy cảm (hủy món, hoàn tiền). | UC19 |
+| **US20** | GĐ2 | Quản lý / Auditor| Là quản lý, tôi muốn tra cứu nhật ký kiểm toán bất biến để rà soát các hành vi hủy món và ngăn chặn gian lận nội bộ. | UC20 |
+| **US21** | GĐ1 (cấu hình tham số: GĐ2) | Quản trị viên | Là Admin, tôi muốn quản trị tài khoản người dùng, phân quyền RBAC và cấu hình các tham số ngưỡng cọc / thuật toán AI. | UC21 |
 
 #### Kiểm Thẩm Định Tiêu Chuẩn INVEST:
 
@@ -99,6 +99,19 @@ Hệ thống thiết lập ranh giới quyền hạn chặt chẽ giữa 5 vai t
 | **Dashboard KPI** | Toàn quyền | Toàn quyền | Bị chặn | Bị chặn | Bị chặn |
 | **Tra cứu Nhật ký kiểm toán bất biến**| Toàn quyền | Toàn quyền | Bị chặn | Bị chặn | Bị chặn |
 | **Quản trị tài khoản, RBAC & tham số** | Toàn quyền | Bị chặn | Bị chặn | Bị chặn | Bị chặn |
+
+---
+
+### 1.6 Lộ Trình Triển Khai 2 Giai Đoạn (MVP → Mở Rộng)
+
+Backlog 53 story points được chia thành 2 giai đoạn. **Giai đoạn 1 phải chạy trọn một vòng phục vụ khách** (vào bàn → gọi món → bếp nấu → mang món ra → thanh toán → dọn bàn); các chức năng AI, cọc & No-Show và báo cáo điều hành được dời sang Giai đoạn 2.
+
+| Giai đoạn | Phạm vi chức năng | User Stories | SP |
+| :--- | :--- | :--- | :---: |
+| **GĐ1 — MVP (≈ 66%)** | Tài khoản & RBAC, 4 Trigger CSDL, đặt bàn cơ bản (Quản lý xếp bàn thủ công), quét QR & walk-in, giỏ hàng nhóm, Host OTP chốt đơn, KDS 1-chạm, hủy món phân tầng, báo hết món, chuông gọi, sơ đồ 2D & dọn bàn, Pay-at-Table (có dự phòng thu tiền mặt) | US02, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 16, 17, 19, 21 | 35 |
+| **GĐ2 — Mở rộng (≈ 34%)** | Cọc VietQR, Cron phạt No-Show, AI Table Allocation + SMS Host OTP, AI Chatbot, Dashboard KPI, tra cứu Audit Log, cấu hình tham số, Redis | US01, 03, 04, 15, 18, 20 | 18 |
+
+📂 **Xem chi tiết Gantt, phạm vi rút gọn của MVP và tiêu chí nghiệm thu kết thúc Giai đoạn 1:** [docs/09-step-7-readiness.md](./docs/09-step-7-readiness.md)
 
 ---
 
@@ -618,7 +631,7 @@ Mọi đặc tả chi tiết đã được cập nhật đồng bộ trong thư 
 * [06 — 14 Bộ Tiêu Chí Nghiệm Thu BDD Given-When-Then (06-acceptance-criteria.md)](./docs/06-acceptance-criteria.md)
 * [07 — Cấu Trúc Thư Mục Toàn Dự Án (07-folder-structure.md)](./docs/07-folder-structure.md)
 * [08 — Danh Mục 21 User Stories Chuẩn INVEST (08-invest-requirements.md)](./docs/08-invest-requirements.md)
-* [09 — Kế Hoạch Sẵn Sàng Triển Khai (09-step-7-readiness.md)](./docs/09-step-7-readiness.md)
+* [09 — Kế Hoạch Sẵn Sàng Triển Khai & Lộ Trình 2 Giai Đoạn (09-step-7-readiness.md)](./docs/09-step-7-readiness.md)
 * [10 — Thiết Kế Chi Tiết Lớp & Luồng Tuần Tự (10-detailed-design.md)](./docs/10-detailed-design.md)
 * [Đặc Tả Cơ Sở Dữ Liệu PostgreSQL 16 & Triggers (DATABASE.md)](./docs/DATABASE.md)
 * [Đặc Tả Hợp Đồng Giao Diện Lập Trình (openapi.yaml)](./docs/api/openapi.yaml)
