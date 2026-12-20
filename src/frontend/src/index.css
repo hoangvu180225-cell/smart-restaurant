@@ -6797,3 +6797,12 @@ body {
 .cu-table .mg-avatar { flex-shrink: 0; }
 .cu-main > .mg-card { min-width: 0; overflow-x: auto; }
 .cu-table td:first-child { min-width: 170px; }
+
+/* Trang chủ — khách chọn bàn trên sơ đồ mặt bằng, mọi bàn màu trắng */
+.fs-plain { --fs: #8A8172; --fs-bg: #FFFFFF; }
+.floor-unit.fs-plain { border-color: #CFC8BA; background: #FFFFFF; color: #B9B1A2; }
+.floor-unit.fs-plain:hover { border-color: var(--color-gold); }
+.floor-unit.fs-plain.selected { border-color: var(--color-gold); background: #FBF6EC; color: var(--color-gold); }
+.fp-floor-wrap { padding: 28px 32px; border-top: 1px solid #EFEBE3; border-bottom: 1px solid #EFEBE3; background: #FAF8F4; }
+.fp-floor-room { width: fit-content; max-width: 100%; margin: 0 auto; padding: 18px 22px; gap: 14px; border-radius: 20px; box-sizing: border-box; background: #FFFFFF; }
+@media (max-width: 768px) { .fp-floor-wrap { padding: 16px; } }

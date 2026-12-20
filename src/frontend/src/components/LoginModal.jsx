@@ -17,9 +17,9 @@ export default function LoginModal({ onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const res = loginStaff(username, password);
+    const res = await loginStaff(username, password);
     if (res.error) return setError(res.error);
     navigate(res.path);
   };

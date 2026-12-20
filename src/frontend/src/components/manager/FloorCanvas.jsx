@@ -34,7 +34,10 @@ export function AreaTabs({ value, onChange, floor }) {
  * Vẽ sơ đồ bàn đôi trên lưới. Bàn ghép = các bàn đôi liền kề cùng màu, nối bằng đường đứt.
  * editable: cho phép kéo thả (thả lên bàn khác = ghép, thả vào ô trống = di chuyển).
  */
-export default function FloorCanvas({ floor, cols = 10, rows = 3, blocks = [], selectedId, onSelect, editable = false, onMove, onJoin }) {
+/**
+ * plain: vẽ mọi bàn màu trắng, không lộ trạng thái (dùng cho khách chọn bàn ở trang chủ).
+ */
+export default function FloorCanvas({ floor, cols = 10, rows = 3, blocks = [], selectedId, onSelect, editable = false, onMove, onJoin, plain = false }) {
   const canvasRef = useRef(null);
   const fitRef = useRef(null);
   const dragRef = useRef(null);
@@ -92,7 +95,7 @@ export default function FloorCanvas({ floor, cols = 10, rows = 3, blocks = [], s
         </div>
       ))}
       {floor.tables.map(table => {
-        const meta = STATUS_META[table.status] || STATUS_META.AVAILABLE;
+        const meta = plain ? { cls: 'fs-plain' } : (STATUS_META[table.status] || STATUS_META.AVAILABLE);
         const mine = new Set(table.unitIds.map(id => `${umap[id].col},${umap[id].row}`));
         const has = (c, r) => mine.has(`${c},${r}`);
         const box = bboxOf(table, floor);
@@ -129,7 +132,7 @@ export default function FloorCanvas({ floor, cols = 10, rows = 3, blocks = [], s
                   draggable={editable}
                   onDragStart={editable ? (e) => handleDragStart(e, table, u) : undefined}
                   onClick={() => onSelect?.(table.id)}
-                  title={`${table.name} · bàn đôi ${uid}`}
+                  title={plain ? `Chọn ${table.name}` : `${table.name} · bàn đôi ${uid}`}
                 >
                   {sides.map(s => <span key={s} className={`floor-chair chair-${s}`} />)}
                   {editable && <span className="floor-unit-id">{uid}</span>}

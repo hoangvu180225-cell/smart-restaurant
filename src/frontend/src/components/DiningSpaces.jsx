@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Users, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Sparkles, Users, ArrowRight } from 'lucide-react';
 import { useRestaurant, AREAS } from '../context/RestaurantContext';
 
 // Nội dung giới thiệu cho từng khu vực (khoá theo tên khu vực trong AREAS)
@@ -8,19 +8,16 @@ const SPACE_INFO = {
     sub: 'Đại sảnh ẩm thực đương đại',
     desc: 'Không gian mở thanh lịch với trần cao đón sáng tự nhiên, ánh đèn vàng ấm và nhạc thính phòng nhẹ nhàng.',
     image: '/assets/hero_ambience.jpg',
-    features: ['Bố trí linh hoạt', 'Gần quầy bar & bếp mở', 'Hợp gặp gỡ bạn bè'],
   },
   'Sân Vườn Ngoài Trời': {
     sub: 'Sân vườn ngoài trời lãng mạn',
     desc: 'Gió mát và cây xanh bao quanh, hoàn hảo cho buổi tối hẹn hò hoặc bữa cơm gia đình cuối tuần.',
     image: '/assets/rice_terrace_hero.jpg',
-    features: ['Không gian mở', 'Hồ cảnh quan & hoa tươi', 'Thư thái, yên tĩnh'],
   },
   'Phòng VIP Royal': {
     sub: 'Phòng tiệc riêng biệt lập',
     desc: 'Phòng cách âm với tủ rượu riêng, bàn tiệc gỗ nguyên khối và nhân viên phục vụ riêng suốt buổi tiệc.',
     image: '/assets/vip_dining.jpg',
-    features: ['Cách âm riêng', 'Phục vụ riêng', 'Thực đơn theo yêu cầu'],
   },
 };
 
@@ -45,7 +42,6 @@ export default function DiningSpaces({ onSelectSpace }) {
             const info = SPACE_INFO[area] || {};
             const inArea = tables.filter(t => t.area === area);
             const seats = inArea.reduce((s, t) => s + t.capacity, 0);
-            const free = inArea.filter(t => t.status === 'AVAILABLE').length;
             const sizes = [...new Set(inArea.map(t => t.capacity))].sort((a, b) => a - b);
             return (
               <div key={area} className="space-card">
@@ -62,21 +58,9 @@ export default function DiningSpaces({ onSelectSpace }) {
                   <h3 className="space-name">{area}</h3>
                   <p className="space-desc">{info.desc}</p>
 
-                  <div className="space-features">
-                    {(info.features || []).map((feat) => (
-                      <span key={feat} className="feat-chip">
-                        <ShieldCheck size={12} color="#A38348" />
-                        <span>{feat}</span>
-                      </span>
-                    ))}
-                  </div>
-
                   <div className="space-card-action">
-                    <span className={`space-free ${free ? '' : 'none'}`}>
-                      {free ? `Còn ${free} bàn trống` : 'Đã kín bàn'}
-                    </span>
                     <button onClick={() => onSelectSpace && onSelectSpace(area)} className="btn-select-space">
-                      <span>Xem bàn trống</span>
+                      <span>Xem sơ đồ bàn</span>
                       <ArrowRight size={14} />
                     </button>
                   </div>
