@@ -35,8 +35,8 @@ router.post('/invoices/checkout', optionalJWT, async (req, res, next) => {
     const { rows } = await db.query(
       `UPDATE invoices
        SET payment_method = $1,
-           payment_status = $2,
-           paid_at = CASE WHEN $2 = 'PAID' THEN NOW() ELSE paid_at END,
+           payment_status = $2::varchar,
+           paid_at = CASE WHEN $2::varchar = 'PAID' THEN NOW() ELSE paid_at END,
            updated_at = NOW()
        WHERE session_id = $3 AND payment_status IN ('OPEN', 'AWAITING_PAYMENT')
        RETURNING *`,

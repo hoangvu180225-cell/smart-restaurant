@@ -23,12 +23,15 @@ import {
   UtensilsCrossed
 } from 'lucide-react';
 import { useRestaurant } from '../context/RestaurantContext';
-import { useSearchParams } from 'react-router-dom';
+import { resolveMergedTableTarget } from '../context/floorLayout';
+import { useSearchParams, useParams } from 'react-router-dom';
+import { setTableToken } from '../services/apiClient';
 import PhoneFrame from '../components/common/PhoneFrame';
 
 export default function ScanToOrderPage() {
   const { 
     tables, 
+    floor,
     menu, 
     orders, 
     activeTableId, 
@@ -38,7 +41,20 @@ export default function ScanToOrderPage() {
     payAtTable 
   } = useRestaurant();
 
-  const currentTable = tables.find(t => t.id === activeTableId) || tables[2]; // Mặc định Bàn 03
+  const { tableId: paramTableId } = useParams();
+  const [searchParams] = useSearchParams();
+  const tokenParam = searchParams.get('token');
+
+  const resolvedTable = useMemo(() => {
+    const mergedTarget = resolveMergedTableTarget(floor, tables, paramTableId, tokenParam);
+    if (mergedTarget) return mergedTarget;
+    return tables.find(t => t.id === activeTableId) || tables[2] || tables[0];
+  }, [tables, floor, paramTableId, tokenParam, activeTableId]);
+
+  const currentTable = resolvedTable;
+  React.useEffect(() => {
+    if (currentTable?.qrToken) setTableToken(currentTable.qrToken);
+  }, [currentTable?.qrToken]);
 
   // State
   const [selectedCategory, setSelectedCategory] = useState('ALL');
@@ -46,7 +62,6 @@ export default function ScanToOrderPage() {
   const [cart, setCart] = useState([
     { id: 'm1', name: 'Khởi Set Menu (Cá chẽm sốt khế)', price: 790000, qty: 1, orderedBy: 'Hoàng (Host)', note: '' }
   ]);
-  const [searchParams] = useSearchParams();
   const [view, setView] = useState(['cart', 'bill', 'pay'].includes(searchParams.get('view')) ? searchParams.get('view') : 'menu');
   const currentUser = 'Khách tại bàn';
   const [selectedDishForAdd, setSelectedDishForAdd] = useState(null);

@@ -1,5 +1,5 @@
 import React, { useRef, useState, useLayoutEffect } from 'react';
-import { FLOOR_AREAS, seatsOf, bboxOf, unitMap } from '../../context/floorLayout';
+import { areasOf, seatsOf, bboxOf, unitMap } from '../../context/floorLayout';
 
 export const CELL = 72;
 const GAP = 12;
@@ -14,9 +14,10 @@ export const STATUS_META = {
 
 /** Thanh chọn khu vực (sàn) */
 export function AreaTabs({ value, onChange, floor }) {
+  const list = areasOf(floor);
   return (
     <div className="mg-area-tabs" role="tablist">
-      {FLOOR_AREAS.map(a => {
+      {list.map(a => {
         const ts = floor.tables.filter(t => t.area === a.key);
         const free = ts.filter(t => t.status === 'AVAILABLE').length;
         return (
@@ -37,7 +38,7 @@ export function AreaTabs({ value, onChange, floor }) {
 /**
  * plain: vẽ mọi bàn màu trắng, không lộ trạng thái (dùng cho khách chọn bàn ở trang chủ).
  */
-export default function FloorCanvas({ floor, cols = 10, rows = 3, blocks = [], selectedId, onSelect, editable = false, onMove, onJoin, plain = false }) {
+export default function FloorCanvas({ floor, cols = 10, rows = 3, blocks = [], selectedId, onSelect, editable = false, onMove, onJoin, onResizeRoom, plain = false }) {
   const canvasRef = useRef(null);
   const fitRef = useRef(null);
   const dragRef = useRef(null);
@@ -80,7 +81,7 @@ export default function FloorCanvas({ floor, cols = 10, rows = 3, blocks = [], s
     else if (!target) onMove?.(drag.tableId, col - drag.offCol, row - drag.offRow);
   };
 
-  return (
+  const canvasContent = (
     <div ref={fitRef} className="floor-fit" style={{ width: W, height: H * scale }}>
     <div
       ref={canvasRef}
@@ -157,6 +158,32 @@ export default function FloorCanvas({ floor, cols = 10, rows = 3, blocks = [], s
         );
       })}
     </div>
+    </div>
+  );
+
+  if (!editable || !onResizeRoom) return canvasContent;
+
+  return (
+    <div className="floor-resize-shell">
+      <div className="floor-edge-ctrl edge-top" title="Chỉnh cạnh trên">
+        <button type="button" onClick={() => onResizeRoom('top', -1)} aria-label="Thu nhỏ cạnh trên">−</button>
+        <button type="button" onClick={() => onResizeRoom('top', 1)} aria-label="Mở rộng cạnh trên">+</button>
+      </div>
+      <div className="floor-edge-mid">
+        <div className="floor-edge-ctrl edge-left" title="Chỉnh cạnh trái">
+          <button type="button" onClick={() => onResizeRoom('left', -1)} aria-label="Thu nhỏ cạnh trái">−</button>
+          <button type="button" onClick={() => onResizeRoom('left', 1)} aria-label="Mở rộng cạnh trái">+</button>
+        </div>
+        {canvasContent}
+        <div className="floor-edge-ctrl edge-right" title="Chỉnh cạnh phải">
+          <button type="button" onClick={() => onResizeRoom('right', -1)} aria-label="Thu nhỏ cạnh phải">−</button>
+          <button type="button" onClick={() => onResizeRoom('right', 1)} aria-label="Mở rộng cạnh phải">+</button>
+        </div>
+      </div>
+      <div className="floor-edge-ctrl edge-bottom" title="Chỉnh cạnh dưới">
+        <button type="button" onClick={() => onResizeRoom('bottom', -1)} aria-label="Thu nhỏ cạnh dưới">−</button>
+        <button type="button" onClick={() => onResizeRoom('bottom', 1)} aria-label="Mở rộng cạnh dưới">+</button>
+      </div>
     </div>
   );
 }

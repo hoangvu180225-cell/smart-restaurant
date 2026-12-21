@@ -23,6 +23,35 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+// POST /api/v1/menu/categories
+router.post('/categories', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), async (req, res, next) => {
+  try {
+    const { name } = req.body;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: { message: 'Category name is required', status: 400 } });
+    }
+    const cleanName = name.trim();
+    const slug = cleanName
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || `cat-${Date.now()}`;
+    const { rows } = await db.query(
+      `INSERT INTO menu_categories (name, slug, display_order)
+       VALUES ($1, $2, (SELECT COALESCE(MAX(display_order), 0) + 1 FROM menu_categories))
+       RETURNING *`,
+      [cleanName, slug]
+    );
+    res.status(201).json({ category: rows[0] });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: { message: 'Category already exists', status: 409 } });
+    }
+    next(err);
+  }
+});
+
 // POST /api/v1/menu/items
 router.post('/items', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), async (req, res, next) => {
   try {

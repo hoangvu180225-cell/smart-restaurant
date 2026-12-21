@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users, Clock, ExternalLink, Settings2, AlertTriangle, DoorOpen, Phone, CalendarClock, Sparkles } from 'lucide-react';
 import FloorCanvas, { STATUS_META, AreaTabs } from './FloorCanvas';
-import { seatsOf, FLOOR_AREAS, floorOfArea, withLiveStatus } from '../../context/floorLayout';
+import { seatsOf, areasOf, floorOfArea, withLiveStatus } from '../../context/floorLayout';
 import { useRestaurant } from '../../context/RestaurantContext';
 
 const fmt = (n) => `${Math.round(n || 0).toLocaleString('vi-VN')} đ`;
@@ -11,12 +11,13 @@ const ITEM_STATUS = { PENDING: 'Chờ bếp', COOKING: 'Đang nấu', READY: 'S�
 
 export default function FloorPlanView({ onOpenConfig }) {
   const navigate = useNavigate();
-  const { floor: rawFloor, tables, orders, reservations, setTables } = useRestaurant();
+  const { floor: rawFloor, tables, orders, reservations, cleanTable } = useRestaurant();
   const floor = withLiveStatus(rawFloor, tables, orders);
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get('table') || 'L-HG5');
   const selected = floor.tables.find(t => t.id === selectedId) || floor.tables[0];
+  const floorAreas = areasOf(floor);
   const [areaKey, setAreaKey] = useState(selected.area);
-  const area = FLOOR_AREAS.find(a => a.key === areaKey) || FLOOR_AREAS[0];
+  const area = floorAreas.find(a => a.key === areaKey) || floorAreas[0];
   const sub = floorOfArea(floor, area.key);
   const changeArea = (key) => {
     setAreaKey(key);
@@ -39,7 +40,7 @@ export default function FloorPlanView({ onOpenConfig }) {
   const billItems = orders.filter(o => o.tableId === selected.tableId).flatMap(o => o.items);
   const subtotal = billItems.reduce((n, i) => n + i.qty * i.price, 0);
   const deposit = selected.depositPaid || 0;
-  const markCleaned = () => setTables(prev => prev.map(t => t.id === selected.tableId ? { ...t, status: 'AVAILABLE' } : t));
+  const markCleaned = () => cleanTable(selected.tableId);
 
   return (
     <main className="mg-content mg-floor">
@@ -87,7 +88,7 @@ export default function FloorPlanView({ onOpenConfig }) {
         <section className="mg-card">
           <span className="mg-eyebrow">Bàn đang chọn</span>
           <div className="mg-sel-head">
-            <h3>{selected.name} <small className="mg-muted">{FLOOR_AREAS.find(a => a.key === selected.area)?.name}</small></h3>
+            <h3>{selected.name} <small className="mg-muted">{floorAreas.find(a => a.key === selected.area)?.name}</small></h3>
             <span className={`mg-status-pill ${meta.cls}`}>● {meta.label}</span>
           </div>
           <div className="mg-sel-meta">

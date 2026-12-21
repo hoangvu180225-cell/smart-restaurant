@@ -112,5 +112,44 @@ router.post(
   }
 );
 
+// GET /api/v1/floor/layout (Load saved 2D floor & room layout)
+router.get('/floor/layout', async (req, res, next) => {
+  try {
+    const { rows } = await db.query(`SELECT value FROM system_settings WHERE key = 'FLOOR_LAYOUT_JSON'`);
+    if (rows.length === 0) {
+      return res.json({ layout: null });
+    }
+    res.json({ layout: JSON.parse(rows[0].value) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/v1/floor/layout (Save 2D floor & room layout to DB)
+router.put(
+  '/floor/layout',
+  authenticateJWT,
+  requireRoles('ADMIN', 'MANAGER'),
+  async (req, res, next) => {
+    try {
+      const { layout } = req.body;
+      if (!layout || !Array.isArray(layout.areas) || !Array.isArray(layout.tables)) {
+        return res.status(400).json({ error: { message: 'Invalid layout payload', status: 400 } });
+      }
+      await db.query(
+        `INSERT INTO system_settings (key, value, description, updated_by, updated_at)
+         VALUES ('FLOOR_LAYOUT_JSON', $1, 'Sơ đồ phòng & bàn 2D (Manager)', $2, NOW())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+        [JSON.stringify(layout), req.user.id]
+      );
+      emitEvent('staff', 'table_status_changed', { layoutUpdated: true });
+      emitEvent('manager', 'table_status_changed', { layoutUpdated: true });
+      res.json({ status: 'SAVED' });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 module.exports = router;
 

@@ -29,7 +29,7 @@ router.get(
 
       const { rows } = await db.query(
         `SELECT oi.*, mi.name AS item_name, mi.station, mi.prep_time_minutes,
-                o.order_number, o.session_id, t.table_number
+                o.order_number, o.session_id, ts.table_id, t.table_number
          FROM order_items oi
          JOIN menu_items mi ON mi.id = oi.menu_item_id
          JOIN orders o ON o.id = oi.order_id

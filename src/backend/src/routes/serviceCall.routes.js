@@ -80,9 +80,9 @@ router.patch(
       }
       const { rows } = await db.query(
         `UPDATE service_calls
-         SET status = $1,
-             resolved_by = CASE WHEN $1 = 'RESOLVED' THEN $2 ELSE resolved_by END,
-             resolved_at = CASE WHEN $1 = 'RESOLVED' THEN NOW() ELSE resolved_at END
+         SET status = $1::service_call_status,
+             resolved_by = CASE WHEN $1::service_call_status = 'RESOLVED' THEN $2 ELSE resolved_by END,
+             resolved_at = CASE WHEN $1::service_call_status = 'RESOLVED' THEN NOW() ELSE resolved_at END
          WHERE id = $3
          RETURNING *`,
         [status, req.user.id, req.params.id]

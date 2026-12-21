@@ -303,10 +303,14 @@ export function RestaurantProvider({ children }) {
   // Đồng bộ dữ liệu từ Backend API (PostgreSQL)
   const syncFromBackend = useCallback(async () => {
     try {
-      const [tablesRes, menuRes] = await Promise.all([
+      const [tablesRes, menuRes, layoutRes] = await Promise.all([
         apiRequest('/tables'),
         apiRequest('/menu'),
+        apiRequest('/floor/layout').catch(() => null),
       ]);
+      if (layoutRes?.layout) {
+        setFloor(layoutRes.layout);
+      }
       if (Array.isArray(tablesRes.tables) && tablesRes.tables.length > 0) {
         const mappedTables = tablesRes.tables.map(mapApiTable);
         setTables(mappedTables);
@@ -322,11 +326,24 @@ export function RestaurantProvider({ children }) {
       }
 
       if (getAuthToken()) {
-        const [resList, scList, kdsList] = await Promise.all([
+        const [resList, scList, kdsList, auditRes] = await Promise.all([
           apiRequest('/reservations').catch(() => null),
           apiRequest('/service-calls').catch(() => null),
           apiRequest('/kds/items').catch(() => null),
+          apiRequest('/admin/audit-logs').catch(() => null),
         ]);
+        if (auditRes?.audit_logs && auditRes.audit_logs.length > 0) {
+          setAuditLogs(
+            auditRes.audit_logs.map((a) => ({
+              id: `LOG-${a.id}`,
+              time: new Date(a.created_at).toLocaleTimeString('vi-VN'),
+              action: a.action,
+              detail: a.reason,
+              actor: `${a.actor_type} (${a.actor_id})`,
+              triggerVerified: true,
+            }))
+          );
+        }
         if (resList?.reservations) {
           setReservations(resList.reservations.map(mapApiReservation));
         }
@@ -341,7 +358,8 @@ export function RestaurantProvider({ children }) {
               grouped[ordKey] = {
                 id: ordKey,
                 dbOrderId: it.order_id,
-                tableId: String(it.session_id),
+                tableId: String(it.table_id),
+                sessionId: it.session_id,
                 tableName: it.table_number,
                 guestCount: 2,
                 createdAt: it.created_at,
@@ -407,7 +425,7 @@ export function RestaurantProvider({ children }) {
     const code = `SR-${Math.floor(100000 + Math.random() * 900000)}`;
     const guests = Number(data.guests) || 2;
     const deposit = data.area === 'Phòng VIP Royal' || guests >= 6 ? 500000 : 0;
-    const res = { id: `R-${Date.now().toString().slice(-6)}`, code, status: 'PENDING', tableName: '', source: 'Website', note: '', ...data, guests, deposit };
+    const res = { id: `R-${Date.now().toString().slice(-6)}`, code, hostOtp: String(Math.floor(1000 + Math.random() * 9000)), status: 'PENDING', tableName: '', source: 'Website', note: '', ...data, guests, deposit };
     setReservations(prev => [...prev, res]);
     // Gửi lên Backend API (không chặn UI)
     const reservationTime = data.date && data.time ? `${data.date}T${data.time}:00` : new Date().toISOString();
@@ -419,6 +437,7 @@ export function RestaurantProvider({ children }) {
         customer_email: data.email || null,
         guest_count: guests,
         reservation_time: reservationTime,
+        source: data.source || 'WEBSITE',
         note: data.note || null,
       },
     })
@@ -438,12 +457,55 @@ export function RestaurantProvider({ children }) {
     addAuditLog('RESERVATION_CREATED', `Khách ${res.name} đặt bàn ${res.guests} người lúc ${res.time} ngày ${res.date} (${res.area || 'chưa chọn khu'}) · Mã ${code}`, 'Customer Website');
     return res;
   };
-  const updateReservation = (id, patch) => setReservations(prev => prev.map(r => r.id === id ? { ...r, ...patch } : r));
+  const updateReservation = (id, patch) => {
+    const target = reservations.find(r => r.id === id);
+    setReservations(prev => prev.map(r => r.id === id ? { ...r, ...patch } : r));
+    if (/^\d+$/.test(String(id)) && getAuthToken()) {
+      if (patch.status === 'CANCELLED' && target?.code) {
+        apiRequest(`/reservations/${target.code}/cancel`, { method: 'POST' }).catch(() => {});
+      } else if (patch.tableName) {
+        const tbl = tables.find(t => t.name === patch.tableName);
+        if (tbl && /^\d+$/.test(String(tbl.id))) {
+          apiRequest(`/reservations/${id}/allocate`, {
+            method: 'PATCH',
+            body: { table_id: Number(tbl.id) },
+          }).catch(() => {});
+        }
+      }
+    }
+  };
 
-  // Áp dụng một thao tác sơ đồ bàn; trả về lỗi (nếu có) để UI hiển thị
+  // Áp dụng một thao tác sơ đồ bàn; trả về lỗi (nếu có) để UI hiển thị và lưu về PostgreSQL
   const applyFloor = (fn, ...args) => {
     const res = fn(floor, ...args);
-    if (!res.error) setFloor(res.floor);
+    if (!res.error) {
+      setFloor(res.floor);
+      // Đồng bộ các bàn mới sinh vào danh sách tables để link QR /order/:tableId mở được ngay
+      setTables(prev => {
+        const areaMap = Object.fromEntries((res.floor.areas || []).map(a => [a.key, a.name]));
+        const next = [...prev];
+        res.floor.tables.forEach(ft => {
+          const exists = next.some(t => t.id === ft.id || t.name === ft.name);
+          if (!exists) {
+            next.push({
+              id: ft.id,
+              name: ft.name,
+              area: areaMap[ft.area] || ft.area,
+              capacity: ft.unitIds.length * 2,
+              status: ft.status || 'AVAILABLE',
+              qrToken: ft.qrToken || Floor.makeQrToken(ft.name),
+            });
+          }
+        });
+        return next;
+      });
+      if (getAuthToken()) {
+        apiRequest('/floor/layout', {
+          method: 'PUT',
+          body: { layout: res.floor },
+        }).catch(() => {});
+      }
+    }
     return res;
   };
   const floorActions = {
@@ -452,11 +514,54 @@ export function RestaurantProvider({ children }) {
     splitTable: (id) => applyFloor(Floor.splitTable, id),
     renameTable: (id, name) => applyFloor(Floor.renameTable, id, name),
     addUnitTable: (area) => applyFloor(Floor.addUnitTable, area),
+    addRoom: (opts) => applyFloor(Floor.addRoom, opts),
+    autoGenerateRoomLayout: (area, count, seats) => applyFloor(Floor.autoGenerateRoomLayout, area, count, seats),
+    resizeRoom: (area, side, delta) => applyFloor(Floor.resizeRoom, area, side, delta),
   };
 
   // Cấu hình thực đơn (Manager)
-  const updateMenuItem = (id, patch) => setMenu(prev => prev.map(m => m.id === id ? { ...m, ...patch } : m));
-  const addMenuItem = (item) => setMenu(prev => [...prev, { id: `m${Date.now().toString().slice(-5)}`, isOutOfStock: false, image: '/assets/plated_seabass.jpg', description: '', ...item }]);
+  const updateMenuItem = (id, patch) => {
+    setMenu(prev => prev.map(m => m.id === id ? { ...m, ...patch } : m));
+    if (/^\d+$/.test(String(id)) && getAuthToken()) {
+      const stationMap = { 'Bếp Nóng': 'HOT_KITCHEN', 'Bếp Lạnh': 'COLD_KITCHEN', 'Quầy Bar': 'BAR' };
+      apiRequest(`/menu/items/${id}`, {
+        method: 'PUT',
+        body: {
+          name: patch.name,
+          description: patch.description,
+          price: patch.price,
+          image_url: patch.image,
+          station: patch.station ? (stationMap[patch.station] || 'HOT_KITCHEN') : undefined,
+          is_available: patch.isOutOfStock !== undefined ? !patch.isOutOfStock : undefined,
+        },
+      }).catch(() => {});
+    }
+  };
+  const addMenuItem = (item) => {
+    const tempId = `m${Date.now().toString().slice(-5)}`;
+    setMenu(prev => [...prev, { id: tempId, isOutOfStock: false, image: '/assets/plated_seabass.jpg', description: '', ...item }]);
+    if (getAuthToken()) {
+      const stationMap = { 'Bếp Nóng': 'HOT_KITCHEN', 'Bếp Lạnh': 'COLD_KITCHEN', 'Quầy Bar': 'BAR' };
+      apiRequest('/menu/items', {
+        method: 'POST',
+        body: {
+          category_id: item.categoryId || 1,
+          name: item.name,
+          description: item.description || '',
+          price: Number(item.price || 0),
+          image_url: item.image || '/assets/plated_seabass.jpg',
+          station: stationMap[item.station] || 'HOT_KITCHEN',
+        },
+      })
+        .then((res) => {
+          if (res?.item) {
+            const mapped = mapApiMenuItem(res.item);
+            setMenu(prev => prev.map(m => m.id === tempId ? mapped : m));
+          }
+        })
+        .catch(() => {});
+    }
+  };
 
   // Tài khoản nhân viên (Manager)
   const addCustomer = (data) => {
@@ -474,7 +579,22 @@ export function RestaurantProvider({ children }) {
   };
   const updateTier = (key, patch) => setTiers(prev => prev.map(t => t.key === key ? { ...t, ...patch } : t));
 
-  const updateStaff = (id, patch) => setStaff(prev => prev.map(s => s.id === id ? { ...s, ...patch } : s));
+  const updateStaff = (id, patch) => {
+    setStaff(prev => prev.map(s => s.id === id ? { ...s, ...patch } : s));
+    if (/^\d+$/.test(String(id)) && getAuthToken()) {
+      const roleMap = { WAITER: 'STAFF_CONCIERGE', CASHIER: 'STAFF_CONCIERGE' };
+      apiRequest(`/admin/users/${id}`, {
+        method: 'PATCH',
+        body: {
+          full_name: patch.name,
+          phone: patch.phone,
+          role: patch.role ? (roleMap[patch.role] || patch.role) : undefined,
+          is_active: patch.status ? patch.status === 'ACTIVE' : undefined,
+          password: patch.password,
+        },
+      }).catch(() => {});
+    }
+  };
   // Đăng nhập: gọi Backend JWT Auth trước, fallback demo nếu nhập mã NV cục bộ
   const loginStaff = async (username, password) => {
     try {
@@ -487,7 +607,7 @@ export function RestaurantProvider({ children }) {
         const uiUser = { id: String(data.user.id), name: data.user.full_name, role: data.user.role };
         sessionStorage.setItem('sr-user', JSON.stringify(uiUser));
         syncFromBackend();
-        return { user: uiUser, path: mapRoleToPath(data.user.role) };
+        return { user: uiUser, path: mapRoleToPath(data.user.role, data.user.username) };
       }
     } catch (err) {
       // Nếu là lỗi sai mật khẩu/tài khoản từ API thật thì báo ngay
@@ -506,7 +626,29 @@ export function RestaurantProvider({ children }) {
     return { user, path: ROLE_HOME[user.role].path };
   };
 
-  const addStaff = (member) => setStaff(prev => [...prev, { id: `NV${String(prev.length + 1).padStart(2, '0')}`, status: 'ACTIVE', lastLogin: 'Chưa đăng nhập', ...member }]);
+  const addStaff = (member) => {
+    const tempId = `NV${String(staff.length + 1).padStart(2, '0')}`;
+    setStaff(prev => [...prev, { id: tempId, status: 'ACTIVE', lastLogin: 'Chưa đăng nhập', ...member }]);
+    if (getAuthToken() && member.username) {
+      const roleMap = { WAITER: 'STAFF_CONCIERGE', CASHIER: 'STAFF_CONCIERGE' };
+      apiRequest('/admin/users', {
+        method: 'POST',
+        body: {
+          username: member.username,
+          password: member.password || 'password123',
+          full_name: member.name,
+          phone: member.phone,
+          role: roleMap[member.role] || member.role || 'STAFF_CONCIERGE',
+        },
+      })
+        .then((res) => {
+          if (res?.user) {
+            setStaff(prev => prev.map(s => s.id === tempId ? { ...s, id: String(res.user.id) } : s));
+          }
+        })
+        .catch(() => {});
+    }
+  };
 
   // Ghi nhật ký kiểm toán bất biến (Immutable Audit Log)
   const addAuditLog = (action, detail, actor) => {
@@ -561,6 +703,65 @@ export function RestaurantProvider({ children }) {
     setTables(prev => prev.map(t => t.id === tableId ? { ...t, status: 'OCCUPIED' } : t));
 
     addAuditLog('SUBMIT_ORDER_OTP', `${table.name}: Chủ bàn nhập OTP #${hostOtp} gửi ${formattedItems.length} món vào bếp`, 'Host Guest');
+
+    // Đồng bộ gửi đơn về PostgreSQL Backend
+    if (table.qrToken) {
+      (async () => {
+        try {
+          let sessionId = table.activeSessionId;
+          if (!sessionId) {
+            const walkInRes = await apiRequest('/sessions/walk-in', {
+              method: 'POST',
+              tableToken: table.qrToken,
+              body: { host_phone: table.phone || '0900000000', host_otp: hostOtp },
+            });
+            sessionId = walkInRes?.session?.id;
+            if (sessionId) {
+              setTables(prev => prev.map(t => t.id === tableId ? { ...t, activeSessionId: sessionId, status: 'OCCUPIED' } : t));
+            }
+          }
+
+          const orderRes = await apiRequest('/orders/submit', {
+            method: 'POST',
+            tableToken: table.qrToken,
+            body: {
+              host_otp: hostOtp,
+              items: cartItems.map(i => ({
+                menu_item_id: Number(i.id),
+                quantity: i.qty,
+                item_notes: i.note || '',
+              })),
+            },
+          });
+
+          if (orderRes?.order && Array.isArray(orderRes.items)) {
+            const stationLabels = { HOT_KITCHEN: 'Bếp Nóng', COLD_KITCHEN: 'Bếp Lạnh', BAR: 'Quầy Bar' };
+            const realItems = orderRes.items.map(it => ({
+              id: String(it.id),
+              dbId: it.id,
+              menuId: String(it.menu_item_id),
+              name: it.item_name,
+              qty: it.quantity,
+              price: Number(it.unit_price),
+              station: stationLabels[it.station] || 'Bếp Nóng',
+              status: it.item_status,
+              orderedBy: 'Khách tại bàn',
+              note: it.item_notes || '',
+            }));
+            setOrders(prev => prev.map(o => o.id === newOrderId ? {
+              ...o,
+              id: orderRes.order.order_number,
+              dbOrderId: orderRes.order.id,
+              sessionId: orderRes.sessionId,
+              items: realItems,
+            } : o));
+          }
+        } catch {
+          // Giữ trạng thái cục bộ nếu API lỗi
+        }
+      })();
+    }
+
     return { success: true, orderId: newOrderId };
   };
 
@@ -568,6 +769,8 @@ export function RestaurantProvider({ children }) {
   const cancelOrderItem = (orderId, itemId, reason = 'Khách đổi món') => {
     let canceledName = '';
     let tableName = '';
+    const targetOrder = orders.find(o => o.id === orderId);
+    const table = targetOrder ? tables.find(t => t.id === targetOrder.tableId) : null;
 
     setOrders(prev => prev.map(ord => {
       if (ord.id !== orderId) return ord;
@@ -585,6 +788,21 @@ export function RestaurantProvider({ children }) {
     }).filter(ord => ord.items.length > 0));
 
     addAuditLog('CANCEL_PENDING_ITEM', `${tableName}: Khách tự bấm hủy món "${canceledName}" (Lý do: ${reason}). Trừ bill tức thì.`, 'Customer Self-Service');
+
+    if (/^\d+$/.test(String(itemId))) {
+      if (getAuthToken()) {
+        apiRequest(`/orders/items/${itemId}/staff-cancel`, {
+          method: 'POST',
+          body: { reason },
+        }).catch(() => {});
+      } else if (table?.qrToken) {
+        apiRequest(`/orders/items/${itemId}/cancel`, {
+          method: 'POST',
+          tableToken: table.qrToken,
+          body: { reason },
+        }).catch(() => {});
+      }
+    }
   };
 
   // Bếp chạm 1-chạm đổi trạng thái món: PENDING -> COOKING -> READY (US09)
@@ -618,10 +836,18 @@ export function RestaurantProvider({ children }) {
 
     const part = moveQty < item.qty ? ` (${moveQty}/${item.qty} phần)` : '';
     addAuditLog('KDS_TOUCH_STATUS', `Trạm bếp chuyển món "${item.name}"${part} (${order.tableName}) sang [${nextStatus}]`, 'Kitchen Chef');
+
+    if (/^\d+$/.test(String(itemId)) && getAuthToken()) {
+      apiRequest(`/kds/items/${itemId}/status`, {
+        method: 'PATCH',
+        body: { item_status: nextStatus },
+      }).catch(() => {});
+    }
   };
 
   // Đổi trạng thái toàn bộ món trong vé đơn
   const advanceAllItemsInOrder = (orderId, targetStatus) => {
+    const targetOrder = orders.find(o => o.id === orderId);
     setOrders(prev => prev.map(ord => {
       if (ord.id !== orderId) return ord;
       return {
@@ -630,6 +856,17 @@ export function RestaurantProvider({ children }) {
       };
     }));
     addAuditLog('KDS_ORDER_BULK', `Trạm bếp cập nhật toàn bộ món vé #${orderId} sang [${targetStatus}]`, 'Kitchen Chef');
+
+    if (targetOrder && getAuthToken()) {
+      targetOrder.items.forEach(it => {
+        if (/^\d+$/.test(String(it.id))) {
+          apiRequest(`/kds/items/${it.id}/status`, {
+            method: 'PATCH',
+            body: { item_status: targetStatus },
+          }).catch(() => {});
+        }
+      });
+    }
   };
 
   // Bếp bật/tắt trạng thái hết món (US17)
@@ -686,7 +923,7 @@ export function RestaurantProvider({ children }) {
   // Khách tự thanh toán tại bàn (Pay-at-table) khấu trừ cọc 100% (US13)
   const payAtTable = (tableId, finalAmount, depositDeducted) => {
     const table = tables.find(t => t.id === tableId);
-    setTables(prev => prev.map(t => t.id === tableId ? { ...t, status: 'DIRTY', depositPaid: 0 } : t));
+    setTables(prev => prev.map(t => t.id === tableId ? { ...t, status: 'DIRTY', depositPaid: 0, activeSessionId: null } : t));
     
     // Ghi hóa đơn vào doanh thu, rồi đóng các order của bàn
     const tableOrders = orders.filter(ord => ord.tableId === tableId);
@@ -705,6 +942,27 @@ export function RestaurantProvider({ children }) {
     setOrders(prev => prev.filter(ord => ord.tableId !== tableId));
 
     addAuditLog('PAY_AT_TABLE_COMPLETED', `${table?.name || tableId}: Thanh toán thành công ${finalAmount.toLocaleString('vi-VN')}đ (Đã khấu trừ 100% cọc: ${depositDeducted.toLocaleString('vi-VN')}đ). Bàn chuyển sang DIRTY.`, 'Customer VietQR Pay');
+
+    // Gọi checkout + webhook giả lập trên Backend để Trigger PostgreSQL tự động chuyển bàn DIRTY & đóng phiên
+    const sessionId = table?.activeSessionId || tableOrders[0]?.sessionId;
+    if (sessionId) {
+      (async () => {
+        try {
+          const checkoutRes = await apiRequest('/invoices/checkout', {
+            method: 'POST',
+            body: { session_id: sessionId, payment_method: 'VIETQR' },
+          });
+          if (checkoutRes?.invoice?.invoice_number) {
+            await apiRequest('/payments/webhook', {
+              method: 'POST',
+              body: { invoice_number: checkoutRes.invoice.invoice_number },
+            });
+          }
+        } catch {
+          // Bỏ qua nếu offline
+        }
+      })();
+    }
   };
 
   // Nhân viên hoàn thành dọn bàn (US14)

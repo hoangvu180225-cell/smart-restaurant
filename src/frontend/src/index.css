@@ -6806,3 +6806,259 @@ body {
 .fp-floor-wrap { padding: 28px 32px; border-top: 1px solid #EFEBE3; border-bottom: 1px solid #EFEBE3; background: #FAF8F4; }
 .fp-floor-room { width: fit-content; max-width: 100%; margin: 0 auto; padding: 18px 22px; gap: 14px; border-radius: 20px; box-sizing: border-box; background: #FFFFFF; }
 @media (max-width: 768px) { .fp-floor-wrap { padding: 16px; } }
+
+/* === Room Configuration & Edge Resize Controls === */
+.mg-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mg-room-creator {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.mg-rc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 180px;
+}
+.mg-rc-field.small {
+  flex: 0 0 130px;
+}
+.mg-rc-field label,
+.mg-autogen-row label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mg-rc-field input,
+.mg-rc-field select,
+.mg-autogen-row input,
+.mg-autogen-row select {
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #fff;
+  color: #0f172a;
+}
+
+.mg-autogen-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.mg-autogen-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.floor-resize-shell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.floor-edge-mid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.floor-edge-ctrl {
+  display: flex;
+  gap: 4px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  padding: 3px;
+  border-radius: 999px;
+}
+.floor-edge-ctrl.edge-left,
+.floor-edge-ctrl.edge-right {
+  flex-direction: column;
+}
+.floor-edge-ctrl button {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition: background 0.15s, color 0.15s;
+}
+.floor-edge-ctrl button:hover {
+  background: #0f172a;
+  color: #fff;
+}
+
+/* === Table QR Code Card & Room QR Modal === */
+.mg-qr-box {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.mg-qr-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+.mg-qr-frame {
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+.mg-qr-url {
+  width: 100%;
+  font-size: 11px;
+  color: #475569;
+  background: #f8fafc;
+  padding: 5px 8px;
+  border-radius: 6px;
+  word-break: break-all;
+  text-align: center;
+}
+.mg-qr-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.mg-qr-actions a {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mg-qr-modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px 24px;
+  width: min(880px, 94vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+}
+.mg-qr-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.mg-qr-modal-head h3 {
+  margin: 0 0 2px;
+  font-size: 18px;
+}
+.mg-qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+.mg-qr-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+}
+
+/* === Floating Form Modal (Manager) === */
+.mg-form-modal {
+  position: relative;
+  width: min(480px, 92vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 18px;
+  padding: 24px 24px 22px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+.mg-fm-head {
+  margin-bottom: 16px;
+  padding-right: 28px;
+}
+.mg-fm-head h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: #0f172a;
+}
+.mg-fm-head p {
+  margin: 0;
+  font-size: 13px;
+}
+.mg-fm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mg-fm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mg-fm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mg-fm-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+}
+.mg-fm-field input,
+.mg-fm-field select {
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 13.5px;
+  background: #fff;
+  color: #0f172a;
+}
+.mg-fm-field input:focus,
+.mg-fm-field select:focus {
+  outline: none;
+  border-color: #0f172a;
+}
+.mg-fm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}

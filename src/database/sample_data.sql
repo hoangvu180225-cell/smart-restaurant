@@ -18,7 +18,8 @@ INSERT INTO users (branch_id, username, password_hash, full_name, phone, role) V
 (1, 'manager1', '$2b$10$Mk6ZacOM5gOzF.FEjJEPU.4eAhoOeB0FtIE4lxfDRG8kUyxEY4nke', 'Trần Văn Quản Lý', '0901000002', 'MANAGER'),
 (1, 'staff1', '$2b$10$Mk6ZacOM5gOzF.FEjJEPU.4eAhoOeB0FtIE4lxfDRG8kUyxEY4nke', 'Phạm Minh Phục Vụ', '0901000003', 'STAFF_CONCIERGE'),
 (1, 'chef1', '$2b$10$Mk6ZacOM5gOzF.FEjJEPU.4eAhoOeB0FtIE4lxfDRG8kUyxEY4nke', 'Lê Quốc Bếp Trưởng', '0901000004', 'CHEF'),
-(NULL, 'customer1', '$2b$10$Mk6ZacOM5gOzF.FEjJEPU.4eAhoOeB0FtIE4lxfDRG8kUyxEY4nke', 'Vũ Quốc Khách VIP', '0909999888', 'CUSTOMER');
+(NULL, 'customer1', '$2b$10$Mk6ZacOM5gOzF.FEjJEPU.4eAhoOeB0FtIE4lxfDRG8kUyxEY4nke', 'Vũ Quốc Khách VIP', '0909999888', 'CUSTOMER'),
+(NULL, 'guest_qr', '$2b$10$Mk6ZacOM5gOzF.FEjJEPU.4eAhoOeB0FtIE4lxfDRG8kUyxEY4nke', 'Khách Quét QR Tại Bàn', '0909888777', 'CUSTOMER');
 
 -- 3. BÀN ĂN & TỌA ĐỘ 2D
 INSERT INTO tables (area_id, table_number, capacity, coord_x, coord_y, status, qr_code_token) VALUES

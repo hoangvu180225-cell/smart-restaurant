@@ -76,13 +76,13 @@ router.post('/walk-in', resolveTableToken, async (req, res, next) => {
         throw err;
       }
 
-      if (!['AVAILABLE', 'RESERVED'].includes(req.table.status)) {
+      if (!['AVAILABLE', 'RESERVED', 'OCCUPIED'].includes(req.table.status)) {
         const err = new Error(`Table is currently ${req.table.status}`);
         err.status = 409;
         throw err;
       }
 
-      const hostOtp = generateOtp();
+      const hostOtp = req.body.host_otp ? String(req.body.host_otp) : generateOtp();
       const { rows: sessionRows } = await client.query(
         `INSERT INTO table_sessions (table_id, host_phone, host_otp, status, is_walkin)
          VALUES ($1, $2, $3, 'ACTIVE', TRUE)

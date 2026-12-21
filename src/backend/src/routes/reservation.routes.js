@@ -47,7 +47,7 @@ router.get(
 // POST /api/v1/reservations (Guest creates reservation; MVP = no deposit)
 router.post('/', async (req, res, next) => {
   try {
-    const { customer_name, customer_phone, customer_email, guest_count, reservation_time, preferred_area_id, note } =
+    const { customer_name, customer_phone, customer_email, guest_count, reservation_time, preferred_area_id, note, source } =
       req.body;
 
     if (!customer_name || !customer_phone || !guest_count || !reservation_time) {
@@ -63,8 +63,8 @@ router.post('/', async (req, res, next) => {
       `INSERT INTO reservations (
          booking_code, customer_name, customer_phone, customer_email,
          guest_count, reservation_time, preferred_area_id, host_otp,
-         status, deposit_amount, deposit_status, note
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING_ALLOCATION', 0, 'NONE', $9)
+         status, deposit_amount, deposit_status, source, note
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING_ALLOCATION', 0, 'NONE', $9, $10)
        RETURNING *`,
       [
         bookingCode,
@@ -75,6 +75,7 @@ router.post('/', async (req, res, next) => {
         reservation_time,
         preferred_area_id || null,
         hostOtp,
+        source || 'WEBSITE',
         note || null,
       ]
     );

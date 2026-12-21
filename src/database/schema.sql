@@ -86,6 +86,7 @@ CREATE TABLE tables (
     coord_y INT NOT NULL,
     status table_status DEFAULT 'AVAILABLE',
     qr_code_token VARCHAR(64) UNIQUE,
+    merged_into_table_id INT REFERENCES tables(id) ON DELETE SET NULL,
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -139,6 +140,7 @@ CREATE TABLE reservations (
     status reservation_status DEFAULT 'PENDING',
     deposit_amount NUMERIC(12,2) DEFAULT 0,
     deposit_status deposit_status DEFAULT 'NONE',
+    source VARCHAR(30) DEFAULT 'WEBSITE',
     note TEXT,
     created_at TIMESTAMP DEFAULT NOW()
 );
@@ -230,7 +232,7 @@ CREATE TABLE audit_logs (
 -- 3.14 Tham Số Cấu Hình Vận Hành (UC21)
 CREATE TABLE system_settings (
     key VARCHAR(50) PRIMARY KEY,
-    value VARCHAR(100) NOT NULL,
+    value TEXT NOT NULL,
     description TEXT,
     updated_by INT REFERENCES users(id),
     updated_at TIMESTAMP DEFAULT NOW()

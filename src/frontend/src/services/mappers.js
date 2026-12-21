@@ -57,7 +57,7 @@ export function mapApiReservation(r) {
     deposit: Number(r.deposit_amount || 0),
     hostOtp: r.host_otp,
     note: r.note || '',
-    source: 'Website',
+    source: r.source || 'Website',
   };
 }
 
@@ -73,7 +73,8 @@ export function mapApiServiceCall(sc) {
   };
 }
 
-export function mapRoleToPath(role) {
+export function mapRoleToPath(role, username) {
+  if (username === 'guest_qr') return '/order';
   switch (role) {
     case 'ADMIN':
     case 'MANAGER':

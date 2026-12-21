@@ -43,21 +43,56 @@ router.post('/users', authenticateJWT, requireRoles('ADMIN'), async (req, res, n
 // PATCH /api/v1/admin/users/:id
 router.patch('/users/:id', authenticateJWT, requireRoles('ADMIN'), async (req, res, next) => {
   try {
-    const { full_name, phone, role, is_active } = req.body;
+    const { full_name, phone, role, is_active, password } = req.body;
+    const passwordHash = password ? await bcrypt.hash(password, 10) : null;
     const { rows } = await db.query(
       `UPDATE users
        SET full_name = COALESCE($1, full_name),
            phone = COALESCE($2, phone),
            role = COALESCE($3, role),
-           is_active = COALESCE($4, is_active)
-       WHERE id = $5
+           is_active = COALESCE($4, is_active),
+           password_hash = COALESCE($5, password_hash)
+       WHERE id = $6
        RETURNING id, branch_id, username, full_name, phone, role, is_active, created_at`,
-      [full_name, phone, role, is_active, req.params.id]
+      [full_name, phone, role, is_active, passwordHash, req.params.id]
     );
     if (rows.length === 0) {
       return res.status(404).json({ error: { message: 'User not found', status: 404 } });
     }
     res.json({ user: rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/admin/audit-logs (Immutable audit trail query)
+router.get('/audit-logs', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), async (req, res, next) => {
+  try {
+    const limit = Math.min(200, Number(req.query.limit) || 50);
+    const { rows } = await db.query(
+      'SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT $1',
+      [limit]
+    );
+    res.json({ audit_logs: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/admin/dashboard-kpi (Live KPI metrics from DB)
+router.get('/dashboard-kpi', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), async (req, res, next) => {
+  try {
+    const [revRes, tblRes, resvRes] = await Promise.all([
+      db.query(`SELECT COUNT(*)::int AS paid_invoices, COALESCE(SUM(total_amount), 0)::numeric AS revenue FROM invoices WHERE payment_status = 'PAID'`),
+      db.query(`SELECT status, COUNT(*)::int AS cnt FROM tables GROUP BY status`),
+      db.query(`SELECT COUNT(*)::int AS pending_reservations FROM reservations WHERE status IN ('PENDING', 'PENDING_ALLOCATION')`),
+    ]);
+    res.json({
+      paid_invoices: revRes.rows[0].paid_invoices,
+      revenue: Number(revRes.rows[0].revenue || 0),
+      table_counts: tblRes.rows,
+      pending_reservations: resvRes.rows[0].pending_reservations,
+    });
   } catch (err) {
     next(err);
   }
