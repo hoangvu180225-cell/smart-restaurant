@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { authenticateJWT, requireRoles } = require('../middlewares/auth');
+const { emitEvent } = require('../sockets/socketGateway');
 
 const router = express.Router();
 
@@ -93,6 +94,40 @@ router.get('/dashboard-kpi', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), 
       table_counts: tblRes.rows,
       pending_reservations: resvRes.rows[0].pending_reservations,
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/admin/website-config (Public read for Customer Website & Manager)
+router.get('/website-config', async (req, res, next) => {
+  try {
+    const { rows } = await db.query(`SELECT value FROM system_settings WHERE key = 'WEBSITE_CONFIG_JSON'`);
+    if (rows.length === 0) {
+      return res.json({ config: null });
+    }
+    res.json({ config: JSON.parse(rows[0].value) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/v1/admin/website-config (Save Website & Booking Config)
+router.put('/website-config', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), async (req, res, next) => {
+  try {
+    const { config } = req.body;
+    if (!config || typeof config !== 'object') {
+      return res.status(400).json({ error: { message: 'Invalid config payload', status: 400 } });
+    }
+    await db.query(
+      `INSERT INTO system_settings (key, value, description, updated_by, updated_at)
+       VALUES ('WEBSITE_CONFIG_JSON', $1, 'Cấu hình hiển thị & đặt bàn trên Website khách hàng', $2, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+      [JSON.stringify(config), req.user.id]
+    );
+    emitEvent('menu', 'website_config_updated', config);
+    emitEvent('manager', 'website_config_updated', config);
+    res.json({ config });
   } catch (err) {
     next(err);
   }

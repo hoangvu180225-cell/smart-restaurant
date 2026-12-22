@@ -77,12 +77,19 @@ export const floorOfArea = (floor, areaKey) => ({
   tables: floor.tables.filter(t => t.area === areaKey),
 });
 
+const normTableName = (s) =>
+  String(s || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .replace(/^([A-Z]+)0+(\d+)$/, '$1$2');
+
 /** Gắn trạng thái thật (bàn, khách, tạm tính) từ dữ liệu vận hành theo tên bàn */
 export function withLiveStatus(floor, tables, orders) {
   return {
     ...floor,
     tables: floor.tables.map(ft => {
-      const t = tables.find(x => x.name === ft.name);
+      const targetKey = normTableName(ft.name);
+      const t = tables.find(x => x.name === ft.name || normTableName(x.name) === targetKey);
       if (!t) return ft;
       const tableOrders = orders.filter(o => o.tableId === t.id);
       const amount = tableOrders.flatMap(o => o.items).reduce((s, i) => s + i.qty * i.price, 0);
@@ -205,12 +212,21 @@ export function joinTables(floor, sourceId, targetId) {
     src.name,
   ].filter(Boolean);
 
+  const srcSubTables = [
+    ...(src.mergedSubTables || []),
+    { id: src.id, name: src.name, qrToken: src.qrToken || makeQrToken(src.name) },
+  ];
+
   const merged = {
     ...dst,
     unitIds: [...dst.unitIds, ...src.unitIds],
     qrToken: dst.qrToken || makeQrToken(dst.name),
     mergedQrTokens: Array.from(new Set([...(dst.mergedQrTokens || []), ...srcTokens])),
     mergedAliases: Array.from(new Set([...(dst.mergedAliases || []), ...srcAliases])),
+    mergedSubTables: [
+      ...(dst.mergedSubTables || []),
+      ...srcSubTables.filter(st => !(dst.mergedSubTables || []).some(x => x.qrToken === st.qrToken)),
+    ],
     status: dst.status === 'AVAILABLE' ? src.status : dst.status,
     guests: (dst.guests || 0) + (src.guests || 0) || undefined,
     amount: (dst.amount || 0) + (src.amount || 0) || undefined,
@@ -242,7 +258,7 @@ export function splitTable(floor, tableId) {
     floor: {
       ...floor,
       tables: floor.tables.flatMap(t => t.id === tableId
-        ? [{ ...t, unitIds: [first], mergedQrTokens: [], mergedAliases: [] }, ...others]
+        ? [{ ...t, unitIds: [first], mergedQrTokens: [], mergedAliases: [], mergedSubTables: [] }, ...others]
         : [t]),
     },
   };

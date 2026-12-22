@@ -34,8 +34,9 @@ const fmt = (n) => n.toLocaleString('vi-VN') + 'đ';
 const shortName = (name) => name.split(' (')[0];
 
 export default function MenuSection({ onSelectMenuToBook }) {
-  const { menu } = useRestaurant();
+  const { menu, websiteConfig } = useRestaurant();
   const [activeTab, setActiveTab] = useState('set');
+  const showPrices = websiteConfig?.showMenuPrices !== false;
   const tab = TABS.find(t => t.id === activeTab);
   const items = menu.filter(m => tab.categories.includes(m.category));
 
@@ -66,7 +67,6 @@ export default function MenuSection({ onSelectMenuToBook }) {
             <span className="accent-line"></span>
           </div>
           <h3 className="editorial-title">{tab.label.toUpperCase()}</h3>
-          <p className="editorial-sub">Giá và tình trạng món được đồng bộ trực tiếp từ hệ thống bếp</p>
         </div>
 
         {activeTab === 'set' ? (
@@ -81,7 +81,7 @@ export default function MenuSection({ onSelectMenuToBook }) {
                 <div className="menu-item-content">
                   <div className="menu-item-header">
                     <h4 className="menu-item-title">{shortName(item.name).toUpperCase()}</h4>
-                    <div className="menu-item-price">{fmt(item.price)} / khách</div>
+                      {showPrices && <div className="menu-item-price">{fmt(item.price)} / khách</div>}
                   </div>
                   <p className="menu-item-desc">{item.description}</p>
                   {SET_COURSES[item.id] && (
@@ -122,7 +122,7 @@ export default function MenuSection({ onSelectMenuToBook }) {
                   <span className="menu-card-cat">{item.category}</span>
                   <h4 className="menu-card-name">{item.name}</h4>
                   <p className="menu-card-desc">{item.description}</p>
-                  <div className="menu-card-price">{fmt(item.price)}</div>
+                    {showPrices && <div className="menu-card-price">{fmt(item.price)}</div>}
                 </div>
               </article>
             ))}

@@ -216,6 +216,17 @@ export const INITIAL_TIERS = [
   { key: 'GOLD', label: 'Vàng', min: 15000000, rate: 7, perk: 'Tích điểm 7% · ưu tiên giữ bàn giờ cao điểm' },
   { key: 'DIAMOND', label: 'Kim cương', min: 40000000, rate: 10, perk: 'Tích điểm 10% · phòng VIP miễn cọc · quà sinh nhật' },
 ];
+export const INITIAL_WEBSITE_CONFIG = {
+  allowOnlineBooking: true,
+  showFloorMapOnHome: true,
+  showTableStatusToGuest: false,
+  allowPickTableOnMap: false,
+  requireDepositForVipAndGroup: true,
+  depositMinGuests: 6,
+  depositAmount: 500000,
+  showMenuPrices: true,
+  announcementBanner: '',
+};
 export const tierFor = (spent, tiers) => [...tiers].sort((a, b) => b.min - a.min).find(t => spent >= t.min) || tiers[0];
 
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
@@ -289,13 +300,24 @@ export function RestaurantProvider({ children }) {
   const [tiers, setTiers] = useState(INITIAL_TIERS);
   const [reservations, setReservations] = useState(loadReservations);
   const [payments, setPayments] = useState(INITIAL_PAYMENTS);
+  const [websiteConfig, setWebsiteConfig] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('sr-website-config') || 'null');
+      return saved ? { ...INITIAL_WEBSITE_CONFIG, ...saved } : INITIAL_WEBSITE_CONFIG;
+    } catch { return INITIAL_WEBSITE_CONFIG; }
+  });
 
   // Lưu đặt bàn vào trình duyệt để fallback khi offline
   useEffect(() => {
     localStorage.setItem(RES_KEY, JSON.stringify(reservations));
   }, [reservations]);
   useEffect(() => {
-    const onStorage = (e) => { if (e.key === RES_KEY) setReservations(loadReservations()); };
+    const onStorage = (e) => {
+      if (e.key === RES_KEY) setReservations(loadReservations());
+      if (e.key === 'sr-website-config' && e.newValue) {
+        try { setWebsiteConfig({ ...INITIAL_WEBSITE_CONFIG, ...JSON.parse(e.newValue) }); } catch {}
+      }
+    };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
@@ -303,13 +325,18 @@ export function RestaurantProvider({ children }) {
   // Đồng bộ dữ liệu từ Backend API (PostgreSQL)
   const syncFromBackend = useCallback(async () => {
     try {
-      const [tablesRes, menuRes, layoutRes] = await Promise.all([
+      const [tablesRes, menuRes, layoutRes, webCfgRes] = await Promise.all([
         apiRequest('/tables'),
         apiRequest('/menu'),
         apiRequest('/floor/layout').catch(() => null),
+        apiRequest('/admin/website-config').catch(() => null),
       ]);
       if (layoutRes?.layout) {
         setFloor(layoutRes.layout);
+      }
+      if (webCfgRes?.config && !localStorage.getItem('sr-website-config-local-only')) {
+        setWebsiteConfig(prev => ({ ...prev, ...webCfgRes.config }));
+        try { localStorage.setItem('sr-website-config', JSON.stringify(webCfgRes.config)); } catch {}
       }
       if (Array.isArray(tablesRes.tables) && tablesRes.tables.length > 0) {
         const mappedTables = tablesRes.tables.map(mapApiTable);
@@ -407,17 +434,25 @@ export function RestaurantProvider({ children }) {
       }
     };
     const onItemStatus = () => syncFromBackend();
+    const onMenuUpdated = () => syncFromBackend();
+    const onWebsiteConfig = (cfg) => {
+      if (cfg && typeof cfg === 'object') setWebsiteConfig(prev => ({ ...prev, ...cfg }));
+    };
 
     socket.on('table_status_changed', onTableChange);
     socket.on('menu_availability_changed', onMenuChange);
     socket.on('service_call_created', onServiceCall);
     socket.on('item_status_changed', onItemStatus);
+    socket.on('menu_updated', onMenuUpdated);
+    socket.on('website_config_updated', onWebsiteConfig);
 
     return () => {
       socket.off('table_status_changed', onTableChange);
       socket.off('menu_availability_changed', onMenuChange);
       socket.off('service_call_created', onServiceCall);
       socket.off('item_status_changed', onItemStatus);
+      socket.off('menu_updated', onMenuUpdated);
+      socket.off('website_config_updated', onWebsiteConfig);
     };
   }, [syncFromBackend]);
 
@@ -563,7 +598,37 @@ export function RestaurantProvider({ children }) {
     }
   };
 
-  // Tài khoản nhân viên (Manager)
+  const deleteMenuItem = async (id) => {
+    const prevMenu = menu;
+    setMenu(prev => prev.filter(m => m.id !== id));
+    if (/^\d+$/.test(String(id)) && getAuthToken()) {
+      try {
+        await apiRequest(`/menu/items/${id}`, { method: 'DELETE' });
+        return { ok: true };
+      } catch (err) {
+        setMenu(prevMenu);
+        return { error: err.message };
+      }
+    }
+    return { ok: true };
+  };
+
+  const updateWebsiteConfig = async (patch) => {
+    const next = { ...websiteConfig, ...patch };
+    setWebsiteConfig(next);
+    try { localStorage.setItem('sr-website-config', JSON.stringify(next)); } catch {}
+    if (getAuthToken()) {
+      try {
+        await apiRequest('/admin/website-config', { method: 'PUT', body: { config: next } });
+        localStorage.removeItem('sr-website-config-local-only');
+      } catch (err) {
+        return { error: err.message };
+      }
+    } else {
+      try { localStorage.setItem('sr-website-config-local-only', '1'); } catch {}
+    }
+    return next;
+  };
   const addCustomer = (data) => {
     const c = { id: `KH${String(customers.length + 1).padStart(3, '0')}`, email: '', birthday: '', spent: 0, visits: 0, points: 0, lastVisit: '', joinedAt: new Date().toISOString().slice(0, 10), status: 'ACTIVE', note: '', tierOverride: null, ...data };
     setCustomers(prev => [...prev, c]);
@@ -999,6 +1064,9 @@ export function RestaurantProvider({ children }) {
       floorActions,
       updateMenuItem,
       addMenuItem,
+      deleteMenuItem,
+      websiteConfig,
+      updateWebsiteConfig,
       staff,
       updateStaff,
       customers,

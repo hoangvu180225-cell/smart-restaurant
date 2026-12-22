@@ -285,23 +285,44 @@ export default function TableConfigView() {
                     <Download size={13} /> Tải QR
                   </button>
                 </div>
+
+                {(selected.mergedSubTables?.length > 0 || selected.unitIds.length > 1) && (
+                  <div style={{ width: '100%', marginTop: 10, paddingTop: 10, borderTop: '1px dashed #e2e8f0' }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 8, textAlign: 'center' }}>
+                      QR các bàn đã ghép (cùng về 1 hóa đơn)
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8 }}>
+                      {(selected.mergedSubTables?.length > 0
+                        ? selected.mergedSubTables
+                        : selected.unitIds.map((uid, idx) => ({
+                            id: selected.id,
+                            name: `${selected.name} · ${uid}`,
+                            qrToken: `${selected.qrToken || selected.id}-${uid.toLowerCase()}`,
+                            idx,
+                          }))
+                      ).map(sub => {
+                        const subUrl = getTableOrderUrl({ id: sub.id || sub.name, name: sub.name, qrToken: sub.qrToken });
+                        return (
+                          <div key={sub.qrToken} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                            <strong style={{ fontSize: 12 }}>{sub.name}</strong>
+                            <QRCodeSVG id={`qr-sub-${sub.qrToken}`} value={subUrl} size={78} level="M" includeMargin />
+                            <div className="mg-qr-actions">
+                              <a href={subUrl} target="_blank" rel="noreferrer" className="mg-btn-ghost small" style={{ padding: '3px 6px', fontSize: 11 }}>
+                                <ExternalLink size={11} /> Mở
+                              </a>
+                              <button type="button" className="mg-btn-ghost small" style={{ padding: '3px 6px', fontSize: 11 }} onClick={() => downloadQrSvg(`qr-sub-${sub.qrToken}`, sub.name)}>
+                                <Download size={11} /> Tải
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           ) : <p className="mg-muted">Chọn một bàn trên sơ đồ.</p>}
-        </section>
-
-        <section className="mg-card">
-          <h3 className="mg-side-title">Danh sách bàn · {area.short} ({roomTables.length})</h3>
-          <div className="mg-table-list">
-            {roomTables.map(t => (
-              <button key={t.id} className={`mg-table-list-row ${t.id === selectedId ? 'active' : ''}`} onClick={() => setSelectedId(t.id)}>
-                <span className={`mg-dot ${STATUS_META[t.status].cls}`} />
-                <span className="mg-tl-name">{t.name}</span>
-                <span className="mg-tl-seats">{seatsOf(t)} chỗ</span>
-                {t.unitIds.length > 1 && <span className="mg-tl-tag">Ghép {t.unitIds.length}</span>}
-              </button>
-            ))}
-          </div>
         </section>
       </aside>
 
@@ -323,24 +344,33 @@ export default function TableConfigView() {
               </div>
             </div>
             <div className="mg-qr-grid">
-              {roomTables.map(t => {
-                const url = getTableOrderUrl(t);
-                return (
-                  <div key={t.id} className="mg-qr-card">
-                    <strong>{t.name}</strong>
-                    <span className="mg-muted">{seatsOf(t)} chỗ</span>
-                    <QRCodeSVG id={`qr-grid-${t.id}`} value={url} size={120} level="M" includeMargin />
-                    <div className="mg-qr-actions">
-                      <a href={url} target="_blank" rel="noreferrer" className="mg-btn-ghost small">
-                        <ExternalLink size={12} /> Mở
-                      </a>
-                      <button type="button" className="mg-btn-ghost small" onClick={() => downloadQrSvg(`qr-grid-${t.id}`, t.name)}>
-                        <Download size={12} /> Tải
-                      </button>
-                    </div>
+              {roomTables.flatMap(t => {
+                const list = [{ id: t.id, name: t.name, seats: seatsOf(t), url: getTableOrderUrl(t), badge: null }];
+                (t.mergedSubTables || []).forEach(sub => {
+                  list.push({
+                    id: `${t.id}-${sub.qrToken}`,
+                    name: sub.name,
+                    seats: null,
+                    url: getTableOrderUrl({ id: sub.id || sub.name, name: sub.name, qrToken: sub.qrToken }),
+                    badge: `Ghép vào ${t.name}`,
+                  });
+                });
+                return list;
+              }).map(item => (
+                <div key={item.id} className="mg-qr-card">
+                  <strong>{item.name}</strong>
+                  <span className="mg-muted">{item.badge || `${item.seats} chỗ`}</span>
+                  <QRCodeSVG id={`qr-grid-${item.id}`} value={item.url} size={120} level="M" includeMargin />
+                  <div className="mg-qr-actions">
+                    <a href={item.url} target="_blank" rel="noreferrer" className="mg-btn-ghost small">
+                      <ExternalLink size={12} /> Mở
+                    </a>
+                    <button type="button" className="mg-btn-ghost small" onClick={() => downloadQrSvg(`qr-grid-${item.id}`, item.name)}>
+                      <Download size={12} /> Tải
+                    </button>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </div>
         </div>

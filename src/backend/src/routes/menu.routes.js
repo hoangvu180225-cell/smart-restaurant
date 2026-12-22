@@ -44,6 +44,8 @@ router.post('/categories', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), as
       [cleanName, slug]
     );
     res.status(201).json({ category: rows[0] });
+    emitEvent('menu', 'menu_updated', { type: 'CATEGORY_ADDED' });
+    emitEvent('staff', 'menu_updated', { type: 'CATEGORY_ADDED' });
   } catch (err) {
     if (err.code === '23505') {
       return res.status(409).json({ error: { message: 'Category already exists', status: 409 } });
@@ -65,6 +67,8 @@ router.post('/items', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), async (
        RETURNING *`,
       [category_id, name, description || null, price, image_url || null, station, prep_time_minutes || 15]
     );
+    emitEvent('menu', 'menu_updated', { type: 'ITEM_ADDED', item: rows[0] });
+    emitEvent('staff', 'menu_updated', { type: 'ITEM_ADDED', item: rows[0] });
     res.status(201).json({ item: rows[0] });
   } catch (err) {
     next(err);
@@ -92,6 +96,8 @@ router.put('/items/:id', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), asyn
     if (rows.length === 0) {
       return res.status(404).json({ error: { message: 'Menu item not found', status: 404 } });
     }
+    emitEvent('menu', 'menu_updated', { type: 'ITEM_UPDATED', item: rows[0] });
+    emitEvent('staff', 'menu_updated', { type: 'ITEM_UPDATED', item: rows[0] });
     res.json({ item: rows[0] });
   } catch (err) {
     next(err);
@@ -124,6 +130,26 @@ router.patch(
     }
   }
 );
+
+// DELETE /api/v1/menu/items/:id
+router.delete('/items/:id', authenticateJWT, requireRoles('ADMIN', 'MANAGER'), async (req, res, next) => {
+  try {
+    const { rows } = await db.query('DELETE FROM menu_items WHERE id = $1 RETURNING *', [req.params.id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: { message: 'Menu item not found', status: 404 } });
+    }
+    emitEvent('menu', 'menu_updated', { type: 'ITEM_DELETED', id: req.params.id });
+    emitEvent('staff', 'menu_updated', { type: 'ITEM_DELETED', id: req.params.id });
+    res.json({ deleted: rows[0] });
+  } catch (err) {
+    if (err.code === '23503') {
+      return res.status(409).json({
+        error: { message: 'Món ăn đã có trong lịch sử đơn hàng, hãy chuyển sang Tạm hết thay vì xóa', status: 409 },
+      });
+    }
+    next(err);
+  }
+});
 
 module.exports = router;
 

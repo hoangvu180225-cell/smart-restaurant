@@ -34,7 +34,6 @@ export default function DiningSpaces({ onSelectSpace }) {
             <span className="accent-line"></span>
           </div>
           <h2 className="spaces-title">Không Gian Thưởng Tiệc Đương Đại</h2>
-          <p className="spaces-subtitle">Bữa tối thân mật, buổi tối ngoài trời hay một bữa tiệc của riêng bạn.</p>
         </div>
 
         <div className="spaces-grid">
@@ -68,14 +67,6 @@ export default function DiningSpaces({ onSelectSpace }) {
               </div>
             );
           })}
-        </div>
-
-        <div className="private-enquiry-banner">
-          <Sparkles size={20} color="#A38348" className="sparkle-icon" />
-          <p className="enquiry-text">
-            Quý khách chuẩn bị tiệc kỷ niệm hay sự kiện riêng?{' '}
-            <a href="#dat-ban" className="enquiry-link">Đặt Phòng VIP Royal ngay &gt;</a>
-          </p>
         </div>
       </div>
     </section>

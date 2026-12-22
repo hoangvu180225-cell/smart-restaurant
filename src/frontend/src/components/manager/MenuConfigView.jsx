@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Search, ImagePlus } from 'lucide-react';
+import { Plus, Search, ImagePlus, Trash2 } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { apiRequest, getAuthToken } from '../../services/apiClient';
 import FormModal from '../common/FormModal';
@@ -14,7 +14,8 @@ const PRESET_IMAGES = [
 ];
 
 export default function MenuConfigView() {
-  const { menu, updateMenuItem, addMenuItem, toggleOutOfStock } = useRestaurant();
+  const { menu, updateMenuItem, addMenuItem, deleteMenuItem, toggleOutOfStock } = useRestaurant();
+  const [notice, setNotice] = useState(null);
   const [extraCats, setExtraCats] = useState([]);
   const categories = useMemo(() => [...new Set([...menu.map(m => m.category), ...extraCats])], [menu, extraCats]);
   const [cat, setCat] = useState('ALL');
@@ -166,9 +167,10 @@ export default function MenuConfigView() {
           </FormModal>
         )}
 
+        {notice && <div className={`mg-toast ${notice.type}`}>{notice.text}</div>}
         <table className="mg-table">
           <thead>
-            <tr><th>Món</th><th>Danh mục</th><th>Trạm chế biến</th><th>Giá bán</th><th>Tình trạng</th></tr>
+            <tr><th>Món</th><th>Danh mục</th><th>Trạm chế biến</th><th>Giá bán</th><th>Tình trạng</th><th></th></tr>
           </thead>
           <tbody>
             {list.map(m => (
@@ -205,6 +207,25 @@ export default function MenuConfigView() {
                   <button className={`mg-switch ${m.isOutOfStock ? '' : 'on'}`} onClick={() => toggleOutOfStock(m.id)}>
                     <i />
                     <span>{m.isOutOfStock ? 'Tạm hết' : 'Đang bán'}</span>
+                  </button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="mg-icon-btn"
+                    title="Xóa món"
+                    onClick={async () => {
+                      const res = await deleteMenuItem(m.id);
+                      if (res?.error) {
+                        setNotice({ type: 'error', text: res.error });
+                        setTimeout(() => setNotice(null), 3500);
+                      } else {
+                        setNotice({ type: 'ok', text: `Đã xóa món "${m.name}"` });
+                        setTimeout(() => setNotice(null), 2500);
+                      }
+                    }}
+                  >
+                    <Trash2 size={15} />
                   </button>
                 </td>
               </tr>
